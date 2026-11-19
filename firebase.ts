@@ -1,251 +1,419 @@
-
-
-import { initializeApp } from "firebase/app";
-import { 
-  getFirestore, 
-  doc, 
-  onSnapshot, 
-  updateDoc, 
-  setDoc, 
-  getDoc 
+import { initializeApp, FirebaseApp } from "firebase/app";
+import {
+  getFirestore,
+  doc,
+  onSnapshot,
+  updateDoc,
+  setDoc,
+  Firestore,
+  DocumentReference
 } from "firebase/firestore";
-import { 
-  getAuth, 
-  signInWithEmailAndPassword, 
+import {
+  getAuth,
+  signInWithEmailAndPassword,
   signInAnonymously,
-  signOut, 
-  onAuthStateChanged, 
+  signOut,
+  onAuthStateChanged,
   User as FirebaseUser,
   GoogleAuthProvider,
-  signInWithPopup
+  signInWithPopup,
+  Auth
 } from "firebase/auth";
-import { VentilationAllocation, Teacher, Discipline, Matiere, Classe, TeacherAssignmentDetail } from "./types";
+import { VentilationAllocation, Discipline, TeacherAssignmentDetail } from "./types";
+import { INITIAL_DISCIPLINES, INITIAL_MATIERES, CLASSES, MOCK_TEACHERS } from "./constants";
 
-// --- Configuration Firebase ---
 const firebaseConfig = {
-  apiKey: "AIzaSyAObmDKNZsTwtK-6wu21ljXAiwIC6TNttY",
-  authDomain: "dhg-lfjp.firebaseapp.com",
-  projectId: "dhg-lfjp",
-  storageBucket: "dhg-lfjp.firebasestorage.app",
-  messagingSenderId: "268771338590",
-  appId: "1:268771338590:web:53d5d0ca026f8682f307cf",
-  measurementId: "G-J38T9HJ9M5"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || ""
 };
 
-// Initialisation
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-export const auth = getAuth(app);
+const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 
-export type User = FirebaseUser;
+let app: FirebaseApp | null = null;
+let db: Firestore | null = null;
+export let auth: Auth | null = null;
 
-// Référence du document principal
-const DOC_PATH = "dhg/lfjp_2026"; 
-const docRef = doc(db, DOC_PATH);
+const DOC_PATH = "dhg/lfjp_2026";
+let docRef: DocumentReference | null = null;
 
-// Helper pour gérer les erreurs d'écriture
+if (isFirebaseConfigured) {
+  try {
+    app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    auth = getAuth(app);
+    docRef = doc(db, DOC_PATH);
+  } catch (err) {
+    console.warn("Firebase initialization failed, falling back to local mode:", err);
+  }
+}
+
+export interface LocalUser {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  isAnonymous: boolean;
+}
+
+export type User = FirebaseUser | LocalUser;
+
+// --- Local Fallback Store (when Firebase env vars are not configured) ---
+const LOCAL_STORAGE_DATA_KEY = "dhg_lfjp_2026_local_data";
+const LOCAL_STORAGE_AUTH_KEY = "dhg_lfjp_2026_local_auth";
+
+const getInitialLocalData = () => ({
+  disciplines: INITIAL_DISCIPLINES,
+  matieres: INITIAL_MATIERES,
+  classes: CLASSES,
+  teachers: MOCK_TEACHERS,
+  ventilationData: {} as Record<string, any>,
+  assignments: {} as Record<string, any>,
+  trmdRemarks: {} as Record<string, string>,
+});
+
+let localDataCache: any = (() => {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_DATA_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // ignore storage errors
+  }
+  return getInitialLocalData();
+})();
+
+let localAuthUser: LocalUser | null = (() => {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_AUTH_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+})();
+
+const dataListeners = new Set<(data: any) => void>();
+const authListeners = new Set<(user: User | null) => void>();
+
+const persistLocalData = (nextData: any) => {
+  localDataCache = nextData;
+  try {
+    localStorage.setItem(LOCAL_STORAGE_DATA_KEY, JSON.stringify(nextData));
+  } catch {
+    // ignore storage errors
+  }
+  dataListeners.forEach((cb) => cb({ ...localDataCache }));
+};
+
+const notifyLocalAuth = (u: LocalUser | null) => {
+  localAuthUser = u;
+  try {
+    if (u) localStorage.setItem(LOCAL_STORAGE_AUTH_KEY, JSON.stringify(u));
+    else localStorage.removeItem(LOCAL_STORAGE_AUTH_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  authListeners.forEach((cb) => cb(u));
+};
+
 const handleWriteError = (error: any, context: string) => {
-    // Log only safe properties to avoid Circular Structure error
-    console.error(`Erreur ${context}:`, error.code || 'NoCode', error.message || 'NoMessage');
-    
-    if (error.code === 'permission-denied') {
-        alert("Sauvegarde refusée : Vous n'avez pas la permission de modifier ces données.\n\nVérifiez que vous êtes bien connecté (le cadenas doit être fermé ou votre discipline affichée).");
-    } else {
-        console.warn("Erreur d'écriture non critique ou réseau:", error.message);
-    }
+  console.error(`Erreur ${context}:`, error?.code || "NoCode", error?.message || "NoMessage");
 };
 
-// --- Fonctions de Données (Firestore Temps Réel) ---
+// --- Fonctions de Données (Firestore Temps Réel + Fallback Local) ---
 
-// S'abonner aux données en temps réel (Lecture)
 export const subscribeToData = (callback: (data: any) => void) => {
-    const unsubscribe = onSnapshot(docRef, (docSnap) => {
-        if (docSnap.exists()) {
-            callback(docSnap.data());
-        } else {
-            // Si le document n'existe pas encore
-            console.log("Document introuvable sur Firestore (chemin: " + DOC_PATH + ")");
-            callback(null);
-        }
-    }, (error) => {
-        // Avoid circular structure error by logging only the message
-        console.error("Erreur d'abonnement Firestore:", error.code, error.message);
-    });
+  if (!isFirebaseConfigured || !docRef) {
+    dataListeners.add(callback);
+    Promise.resolve().then(() => callback({ ...localDataCache }));
+    return () => {
+      dataListeners.delete(callback);
+    };
+  }
 
-    return unsubscribe;
+  const unsubscribe = onSnapshot(
+    docRef,
+    (docSnap) => {
+      if (docSnap.exists()) {
+        callback(docSnap.data());
+      } else {
+        callback(null);
+      }
+    },
+    (error) => {
+      console.error("Erreur d'abonnement Firestore:", error.code, error.message);
+      callback({ ...localDataCache });
+    }
+  );
+
+  return unsubscribe;
 };
 
-// Sauvegarde globale (Utilisé pour l'initialisation ou forcer une sauvegarde complète)
 export const saveGlobalState = async (data: any) => {
+  if (!isFirebaseConfigured || !docRef) {
+    persistLocalData({ ...localDataCache, ...data });
+    return;
+  }
   try {
     await setDoc(docRef, data, { merge: true });
-    console.log("Sauvegarde globale réussie sur " + DOC_PATH);
   } catch (e: any) {
     handleWriteError(e, "saveGlobalState");
     throw e;
   }
 };
 
-// --- Mises à jour Atomiques (Granulaires pour éviter les conflits) ---
-
-// Met à jour une seule cellule de ventilation
-export const updateVentilationCell = async (classId: string, matiereId: string, allocation: VentilationAllocation) => {
+export const updateVentilationCell = async (
+  classId: string,
+  matiereId: string,
+  allocation: VentilationAllocation
+) => {
+  if (!isFirebaseConfigured || !docRef) {
+    const next = { ...localDataCache };
+    next.ventilationData = { ...(next.ventilationData || {}) };
+    next.ventilationData[classId] = { ...(next.ventilationData[classId] || {}), [matiereId]: allocation };
+    persistLocalData(next);
+    return;
+  }
+  try {
+    const fieldPath = `ventilationData.${classId}.${matiereId}`;
+    await updateDoc(docRef, { [fieldPath]: allocation });
+  } catch {
     try {
-        const fieldPath = `ventilationData.${classId}.${matiereId}`;
-        await updateDoc(docRef, {
-            [fieldPath]: allocation
-        });
-    } catch (e: any) {
-        // Fallback: Si le document n'existe pas ou erreur de chemin, on merge
-        try {
-            const updateObj: any = { ventilationData: { [classId]: { [matiereId]: allocation } } };
-            await setDoc(docRef, updateObj, { merge: true });
-        } catch (e2: any) {
-            handleWriteError(e2, "updateVentilationCell");
-        }
+      const updateObj: any = { ventilationData: { [classId]: { [matiereId]: allocation } } };
+      await setDoc(docRef, updateObj, { merge: true });
+    } catch (e2: any) {
+      handleWriteError(e2, "updateVentilationCell");
     }
+  }
 };
 
-// Met à jour plusieurs cellules en une fois (ex: Mutualisation)
-export const updateBulkVentilation = async (updates: { classId: string, matiereId: string, values: VentilationAllocation }[]) => {
-    if (updates.length === 0) return;
-    
+export const updateBulkVentilation = async (
+  updates: { classId: string; matiereId: string; values: VentilationAllocation }[]
+) => {
+  if (updates.length === 0) return;
+
+  if (!isFirebaseConfigured || !docRef) {
+    const next = { ...localDataCache };
+    next.ventilationData = { ...(next.ventilationData || {}) };
+    updates.forEach((u) => {
+      next.ventilationData[u.classId] = {
+        ...(next.ventilationData[u.classId] || {}),
+        [u.matiereId]: u.values
+      };
+    });
+    persistLocalData(next);
+    return;
+  }
+
+  try {
+    const updatePayload: Record<string, any> = {};
+    updates.forEach((u) => {
+      updatePayload[`ventilationData.${u.classId}.${u.matiereId}`] = u.values;
+    });
+    await updateDoc(docRef, updatePayload);
+  } catch {
     try {
-        const updatePayload: Record<string, any> = {};
-        updates.forEach(u => {
-            updatePayload[`ventilationData.${u.classId}.${u.matiereId}`] = u.values;
-        });
-        await updateDoc(docRef, updatePayload);
-    } catch (e: any) {
-        try {
-            const deepObj: any = { ventilationData: {} };
-            updates.forEach(u => {
-                if (!deepObj.ventilationData[u.classId]) deepObj.ventilationData[u.classId] = {};
-                deepObj.ventilationData[u.classId][u.matiereId] = u.values;
-            });
-            await setDoc(docRef, deepObj, { merge: true });
-        } catch (e2: any) {
-            handleWriteError(e2, "updateBulkVentilation");
-        }
+      const deepObj: any = { ventilationData: {} };
+      updates.forEach((u) => {
+        if (!deepObj.ventilationData[u.classId]) deepObj.ventilationData[u.classId] = {};
+        deepObj.ventilationData[u.classId][u.matiereId] = u.values;
+      });
+      await setDoc(docRef, deepObj, { merge: true });
+    } catch (e2: any) {
+      handleWriteError(e2, "updateBulkVentilation");
     }
+  }
 };
 
-// Met à jour l'affectation d'un enseignant (Détail: Whole, Split ou AP)
-export const updateTeacherAssignment = async (teacherId: string, classId: string, matiereId: string, type: keyof TeacherAssignmentDetail, hours: number) => {
+export const updateTeacherAssignment = async (
+  teacherId: string,
+  classId: string,
+  matiereId: string,
+  type: keyof TeacherAssignmentDetail,
+  hours: number
+) => {
+  if (!isFirebaseConfigured || !docRef) {
+    const next = { ...localDataCache };
+    const assignments = { ...(next.assignments || {}) };
+    const tData = { ...(assignments[teacherId] || {}) };
+    const cData = { ...(tData[classId] || {}) };
+    const mData = { whole: 0, split: 0, ap: 0, ...(cData[matiereId] || {}), [type]: hours };
+    cData[matiereId] = mData;
+    tData[classId] = cData;
+    assignments[teacherId] = tData;
+    next.assignments = assignments;
+    persistLocalData(next);
+    return;
+  }
+
+  try {
+    const fieldPath = `assignments.${teacherId}.${classId}.${matiereId}.${type}`;
+    await updateDoc(docRef, { [fieldPath]: hours });
+  } catch {
     try {
-        // We update a specific leaf: assignments.teacherId.classId.matiereId.whole (for example)
-        const fieldPath = `assignments.${teacherId}.${classId}.${matiereId}.${type}`;
-        await updateDoc(docRef, {
-            [fieldPath]: hours
-        });
-    } catch (e: any) {
-        try {
-            // Deep Merge fallback
-            // We need to be careful not to overwrite the whole object if we just want to update one field
-            // But setDoc with merge: true handles nested objects well
-            const updateObj: any = { 
-                assignments: { 
-                    [teacherId]: { 
-                        [classId]: { 
-                            [matiereId]: { [type]: hours } 
-                        } 
-                    } 
-                } 
-            };
-            await setDoc(docRef, updateObj, { merge: true });
-        } catch (e2: any) {
-            handleWriteError(e2, "updateTeacherAssignment");
+      const updateObj: any = {
+        assignments: {
+          [teacherId]: {
+            [classId]: {
+              [matiereId]: { [type]: hours }
+            }
+          }
         }
+      };
+      await setDoc(docRef, updateObj, { merge: true });
+    } catch (e2: any) {
+      handleWriteError(e2, "updateTeacherAssignment");
     }
+  }
 };
 
-// Met à jour la liste complète des enseignants (Ajout/Modif/Suppr)
 export const updateTeachersList = async (teachers: any[]) => {
+  if (!isFirebaseConfigured || !docRef) {
+    persistLocalData({ ...localDataCache, teachers });
+    return;
+  }
+  try {
+    await updateDoc(docRef, { teachers });
+  } catch {
     try {
-        await updateDoc(docRef, { teachers });
-    } catch (e: any) {
-        try {
-            await setDoc(docRef, { teachers }, { merge: true });
-        } catch (e2: any) {
-            handleWriteError(e2, "updateTeachersList");
-        }
+      await setDoc(docRef, { teachers }, { merge: true });
+    } catch (e2: any) {
+      handleWriteError(e2, "updateTeachersList");
     }
+  }
 };
 
-// Met à jour les données structurelles (Disciplines, Matières, Classes)
-export const updateStructureData = async (field: 'disciplines' | 'matieres' | 'classes', fieldData: any[]) => {
+export const updateStructureData = async (
+  field: "disciplines" | "matieres" | "classes",
+  fieldData: any[]
+) => {
+  if (!isFirebaseConfigured || !docRef) {
+    persistLocalData({ ...localDataCache, [field]: fieldData });
+    return;
+  }
+  try {
+    await updateDoc(docRef, { [field]: fieldData });
+  } catch {
     try {
-        await updateDoc(docRef, { [field]: fieldData });
-    } catch (e: any) {
-        try {
-            await setDoc(docRef, { [field]: fieldData }, { merge: true });
-        } catch (e2: any) {
-            handleWriteError(e2, "updateStructureData");
-        }
+      await setDoc(docRef, { [field]: fieldData }, { merge: true });
+    } catch (e2: any) {
+      handleWriteError(e2, "updateStructureData");
     }
+  }
 };
 
-// Met à jour le verrouillage d'une discipline
-export const updateDisciplineLock = async (disciplineKey: string, isLocked: boolean, currentDisciplines: Discipline[]) => {
-    try {
-        const updatedDisciplines = currentDisciplines.map(d => 
-            d.key === disciplineKey ? { ...d, isLocked } : d
-        );
-        await updateDoc(docRef, { disciplines: updatedDisciplines });
-    } catch (e: any) {
-        handleWriteError(e, "updateDisciplineLock");
-    }
+export const updateDisciplineLock = async (
+  disciplineKey: string,
+  isLocked: boolean,
+  currentDisciplines: Discipline[]
+) => {
+  const updatedDisciplines = currentDisciplines.map((d) =>
+    d.key === disciplineKey ? { ...d, isLocked } : d
+  );
+  if (!isFirebaseConfigured || !docRef) {
+    persistLocalData({ ...localDataCache, disciplines: updatedDisciplines });
+    return;
+  }
+  try {
+    await updateDoc(docRef, { disciplines: updatedDisciplines });
+  } catch (e: any) {
+    handleWriteError(e, "updateDisciplineLock");
+  }
 };
 
-// Met à jour les remarques du TRMD
 export const updateTrmdRemark = async (disciplineKey: string, remark: string) => {
+  if (!isFirebaseConfigured || !docRef) {
+    const next = { ...localDataCache };
+    next.trmdRemarks = { ...(next.trmdRemarks || {}), [disciplineKey]: remark };
+    persistLocalData(next);
+    return;
+  }
+  try {
+    const fieldPath = `trmdRemarks.${disciplineKey}`;
+    await updateDoc(docRef, { [fieldPath]: remark });
+  } catch {
     try {
-        const fieldPath = `trmdRemarks.${disciplineKey}`;
-        await updateDoc(docRef, {
-            [fieldPath]: remark
-        });
-    } catch (e: any) {
-        try {
-             const updateObj: any = { trmdRemarks: { [disciplineKey]: remark } };
-            await setDoc(docRef, updateObj, { merge: true });
-        } catch (e2: any) {
-            handleWriteError(e2, "updateTrmdRemark");
-        }
+      const updateObj: any = { trmdRemarks: { [disciplineKey]: remark } };
+      await setDoc(docRef, updateObj, { merge: true });
+    } catch (e2: any) {
+      handleWriteError(e2, "updateTrmdRemark");
     }
+  }
 };
 
 // --- Authentification ---
 
+export const isUsingLocalFallback = () => !isFirebaseConfigured;
+
 export const login = async (email: string, pass: string) => {
-    await signInWithEmailAndPassword(auth, email, pass);
+  if (!isFirebaseConfigured || !auth) {
+    if (!email.trim() || !pass.trim()) {
+      throw new Error("Veuillez saisir un email et un mot de passe.");
+    }
+    notifyLocalAuth({
+      uid: "local-admin",
+      email,
+      displayName: email.split("@")[0],
+      isAnonymous: false
+    });
+    return;
+  }
+  await signInWithEmailAndPassword(auth, email, pass);
 };
 
 export const loginWithGoogle = async () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({
-        prompt: 'select_account'
+  if (!isFirebaseConfigured || !auth) {
+    notifyLocalAuth({
+      uid: "local-admin-google",
+      email: "direction@lfjp.local",
+      displayName: "Direction LFJP",
+      isAnonymous: false
     });
-    await signInWithPopup(auth, provider);
+    return;
+  }
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  await signInWithPopup(auth, provider);
 };
 
 export const loginAnonymous = async () => {
-    // Si un utilisateur est déjà connecté (Admin ou autre), on le déconnecte d'abord
-    try {
-        if (auth.currentUser) {
-            await signOut(auth);
-        }
-    } catch (e: any) {
-        // Safe logging only
-        console.warn("Erreur mineure lors de la déconnexion préalable:", e.message);
+  if (!isFirebaseConfigured || !auth) {
+    notifyLocalAuth({
+      uid: "local-teacher-anon",
+      email: null,
+      displayName: "Enseignant",
+      isAnonymous: true
+    });
+    return;
+  }
+  try {
+    if (auth.currentUser) {
+      await signOut(auth);
     }
-    // Cette étape nécessite que "Anonymous" soit activé dans la console Firebase
-    await signInAnonymously(auth);
+  } catch (e: any) {
+    console.warn("Erreur mineure lors de la déconnexion préalable:", e.message);
+  }
+  await signInAnonymously(auth);
 };
 
 export const logout = async () => {
-    await signOut(auth);
+  if (!isFirebaseConfigured || !auth) {
+    notifyLocalAuth(null);
+    return;
+  }
+  await signOut(auth);
 };
 
 export const subscribeToAuth = (callback: (user: User | null) => void) => {
-    return onAuthStateChanged(auth, callback);
+  if (!isFirebaseConfigured || !auth) {
+    authListeners.add(callback);
+    Promise.resolve().then(() => callback(localAuthUser));
+    return () => {
+      authListeners.delete(callback);
+    };
+  }
+  return onAuthStateChanged(auth, callback);
 };
