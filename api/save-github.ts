@@ -16,11 +16,20 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  if (!isValidDhgStatePayload(req.body)) {
+  let body = req.body;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = null;
+    }
+  }
+
+  if (!isValidDhgStatePayload(body)) {
     res.status(400).json({ error: 'Structure de données DHG invalide.' });
     return;
   }
 
-  const gitHubResult = await commitDhgStateToGitHub(req.body);
+  const gitHubResult = await commitDhgStateToGitHub(body);
   res.status(200).json({ ok: true, ...gitHubResult });
 }

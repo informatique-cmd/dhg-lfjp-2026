@@ -5,8 +5,16 @@ export default function handler(req: any, res: any) {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
-  const email = typeof req.body?.email === 'string' ? req.body.email : '';
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  let body = req.body;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = {};
+    }
+  }
+  const email = typeof body?.email === 'string' ? body.email : '';
+  const password = typeof body?.password === 'string' ? body.password : '';
   const result = authenticateAdmin(email, password);
   if ('error' in result) {
     res.status(result.status).json({ error: result.error });
