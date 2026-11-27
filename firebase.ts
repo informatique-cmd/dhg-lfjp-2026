@@ -6,7 +6,7 @@ import {
   updateDoc,
   setDoc,
   Firestore,
-  DocumentReference
+  DocumentReference,
 } from "firebase/firestore";
 import {
   getAuth,
@@ -17,7 +17,7 @@ import {
   User as FirebaseUser,
   GoogleAuthProvider,
   signInWithPopup,
-  Auth
+  Auth,
 } from "firebase/auth";
 import { VentilationAllocation, Discipline, TeacherAssignmentDetail } from "./types";
 import { INITIAL_DISCIPLINES, INITIAL_MATIERES, CLASSES, MOCK_TEACHERS } from "./constants";
@@ -29,7 +29,7 @@ const firebaseConfig = {
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
   appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || ""
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "",
 };
 
 const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
@@ -61,9 +61,19 @@ export interface LocalUser {
 
 export type User = FirebaseUser | LocalUser;
 
-// --- Local Fallback Store (when Firebase env vars are not configured) ---
+export interface AdminAuthStatus {
+  configured: boolean;
+  hasClaimedPassword: boolean;
+  adminEmail: string;
+  githubConfigured: boolean;
+}
+
+// --- In-memory Auth Session (never stored in localStorage/sessionStorage) ---
+let serverAdminToken: string | null = null;
+let memoryAuthUser: LocalUser | null = null;
+let firebaseAuthUser: FirebaseUser | null = null;
+
 const LOCAL_STORAGE_DATA_KEY = "dhg_lfjp_2026_local_data";
-const LOCAL_STORAGE_AUTH_KEY = "dhg_lfjp_2026_local_auth";
 
 const getInitialLocalData = () => ({
   disciplines: INITIAL_DISCIPLINES,
@@ -85,18 +95,19 @@ let localDataCache: any = (() => {
   return getInitialLocalData();
 })();
 
-let localAuthUser: LocalUser | null = (() => {
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_AUTH_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // ignore storage errors
-  }
-  return null;
-})();
+let hasHydratedStaticState = false;
 
 const dataListeners = new Set<(data: any) => void>();
 const authListeners = new Set<(user: User | null) => void>();
+
+const getCurrentEffectiveUser = (): User | null => {
+  return memoryAuthUser || firebaseAuthUser;
+};
+
+const emitAuthChange = () => {
+  const effective = getCurrentEffectiveUser();
+  authListeners.forEach((cb) => cb(effective));
+};
 
 const persistLocalData = (nextData: any) => {
   localDataCache = nextData;
@@ -108,27 +119,35 @@ const persistLocalData = (nextData: any) => {
   dataListeners.forEach((cb) => cb({ ...localDataCache }));
 };
 
-const notifyLocalAuth = (u: LocalUser | null) => {
-  localAuthUser = u;
-  try {
-    if (u) localStorage.setItem(LOCAL_STORAGE_AUTH_KEY, JSON.stringify(u));
-    else localStorage.removeItem(LOCAL_STORAGE_AUTH_KEY);
-  } catch {
-    // ignore storage errors
-  }
-  authListeners.forEach((cb) => cb(u));
-};
-
 const handleWriteError = (error: any, context: string) => {
   console.error(`Erreur ${context}:`, error?.code || "NoCode", error?.message || "NoMessage");
 };
 
-// --- Fonctions de Données (Firestore Temps Réel + Fallback Local) ---
+// --- Fonctions de Données (Firestore Temps Réel + Fallback Local /dhg-state.json) ---
 
 export const subscribeToData = (callback: (data: any) => void) => {
   if (!isFirebaseConfigured || !docRef) {
     dataListeners.add(callback);
-    Promise.resolve().then(() => callback({ ...localDataCache }));
+    Promise.resolve().then(async () => {
+      if (!hasHydratedStaticState) {
+        hasHydratedStaticState = true;
+        try {
+          const hasLocalEdits = Boolean(localStorage.getItem(LOCAL_STORAGE_DATA_KEY));
+          if (!hasLocalEdits) {
+            const res = await fetch("/dhg-state.json", { cache: "no-store" });
+            if (res.ok) {
+              const staticData = await res.json();
+              if (staticData && typeof staticData === "object") {
+                localDataCache = { ...getInitialLocalData(), ...staticData };
+              }
+            }
+          }
+        } catch {
+          // /dhg-state.json optional before first save
+        }
+      }
+      callback({ ...localDataCache });
+    });
     return () => {
       dataListeners.delete(callback);
     };
@@ -163,6 +182,39 @@ export const saveGlobalState = async (data: any) => {
     handleWriteError(e, "saveGlobalState");
     throw e;
   }
+};
+
+export const saveAndDeployToGitHub = async (
+  data: any
+): Promise<{ savedToGitHub: boolean; message: string }> => {
+  if (!serverAdminToken) {
+    return {
+      savedToGitHub: false,
+      message:
+        "Modifications enregistrées. Connectez-vous avec le compte admin serveur pour déclencher la mise à jour GitHub/Vercel.",
+    };
+  }
+
+  const res = await fetch("/api/save-github", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${serverAdminToken}`,
+    },
+    body: JSON.stringify(data),
+  });
+
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body?.error || "Erreur lors de l'enregistrement sur le serveur.");
+  }
+
+  return {
+    savedToGitHub: Boolean(body?.savedToGitHub),
+    message:
+      body?.message ||
+      "Modifications enregistrées.",
+  };
 };
 
 export const updateVentilationCell = async (
@@ -201,7 +253,7 @@ export const updateBulkVentilation = async (
     updates.forEach((u) => {
       next.ventilationData[u.classId] = {
         ...(next.ventilationData[u.classId] || {}),
-        [u.matiereId]: u.values
+        [u.matiereId]: u.values,
       };
     });
     persistLocalData(next);
@@ -258,10 +310,10 @@ export const updateTeacherAssignment = async (
         assignments: {
           [teacherId]: {
             [classId]: {
-              [matiereId]: { [type]: hours }
-            }
-          }
-        }
+              [matiereId]: { [type]: hours },
+            },
+          },
+        },
       };
       await setDoc(docRef, updateObj, { merge: true });
     } catch (e2: any) {
@@ -348,31 +400,67 @@ export const updateTrmdRemark = async (disciplineKey: string, remark: string) =>
 
 export const isUsingLocalFallback = () => !isFirebaseConfigured;
 
+export const fetchAdminAuthStatus = async (): Promise<AdminAuthStatus> => {
+  const res = await fetch("/api/auth/status", { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error("Impossible de vérifier la configuration d'authentification.");
+  }
+  return res.json();
+};
+
+export const setupAdminAccount = async (email: string, password: string) => {
+  const res = await fetch("/api/auth/setup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.token) {
+    throw new Error(data?.error || "Impossible d'initialiser le compte administrateur.");
+  }
+  serverAdminToken = data.token;
+  memoryAuthUser = {
+    uid: "server-admin",
+    email: data.email || email,
+    displayName: "Proviseur",
+    isAnonymous: false,
+  };
+  emitAuthChange();
+};
+
 export const login = async (email: string, pass: string) => {
-  if (!isFirebaseConfigured || !auth) {
-    if (!email.trim() || !pass.trim()) {
-      throw new Error("Veuillez saisir un email et un mot de passe.");
-    }
-    notifyLocalAuth({
-      uid: "local-admin",
-      email,
-      displayName: email.split("@")[0],
-      isAnonymous: false
-    });
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: pass }),
+  });
+
+  if (res.ok) {
+    const data = await res.json();
+    serverAdminToken = data.token;
+    memoryAuthUser = {
+      uid: "server-admin",
+      email: data.email || email,
+      displayName: "Proviseur",
+      isAnonymous: false,
+    };
+    emitAuthChange();
     return;
   }
-  await signInWithEmailAndPassword(auth, email, pass);
+
+  const errData = await res.json().catch(() => ({}));
+
+  if (isFirebaseConfigured && auth) {
+    await signInWithEmailAndPassword(auth, email, pass);
+    return;
+  }
+
+  throw new Error(errData?.error || "Email ou mot de passe incorrect.");
 };
 
 export const loginWithGoogle = async () => {
   if (!isFirebaseConfigured || !auth) {
-    notifyLocalAuth({
-      uid: "local-admin-google",
-      email: "direction@lfjp.local",
-      displayName: "Direction LFJP",
-      isAnonymous: false
-    });
-    return;
+    throw new Error("La connexion Google nécessite la configuration Firebase.");
   }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
@@ -380,13 +468,15 @@ export const loginWithGoogle = async () => {
 };
 
 export const loginAnonymous = async () => {
+  serverAdminToken = null;
   if (!isFirebaseConfigured || !auth) {
-    notifyLocalAuth({
+    memoryAuthUser = {
       uid: "local-teacher-anon",
       email: null,
       displayName: "Enseignant",
-      isAnonymous: true
-    });
+      isAnonymous: true,
+    };
+    emitAuthChange();
     return;
   }
   try {
@@ -400,20 +490,28 @@ export const loginAnonymous = async () => {
 };
 
 export const logout = async () => {
-  if (!isFirebaseConfigured || !auth) {
-    notifyLocalAuth(null);
-    return;
+  serverAdminToken = null;
+  memoryAuthUser = null;
+  if (isFirebaseConfigured && auth && auth.currentUser) {
+    await signOut(auth);
   }
-  await signOut(auth);
+  emitAuthChange();
 };
 
 export const subscribeToAuth = (callback: (user: User | null) => void) => {
-  if (!isFirebaseConfigured || !auth) {
-    authListeners.add(callback);
-    Promise.resolve().then(() => callback(localAuthUser));
-    return () => {
-      authListeners.delete(callback);
-    };
+  authListeners.add(callback);
+  Promise.resolve().then(() => callback(getCurrentEffectiveUser()));
+
+  let unsubFirebase = () => {};
+  if (isFirebaseConfigured && auth) {
+    unsubFirebase = onAuthStateChanged(auth, (u) => {
+      firebaseAuthUser = u;
+      emitAuthChange();
+    });
   }
-  return onAuthStateChanged(auth, callback);
+
+  return () => {
+    authListeners.delete(callback);
+    unsubFirebase();
+  };
 };

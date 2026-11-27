@@ -1,19 +1,20 @@
 
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Loader2 } from 'lucide-react';
 import { INITIAL_DISCIPLINES, INITIAL_MATIERES, CLASSES as INITIAL_CLASSES, MOCK_TEACHERS } from './constants';
 import { VentilationData, TeacherAssignment, Teacher, Discipline, Matiere, VentilationAllocation, Classe, TeacherAssignmentDetail, TrmdRemarks } from './types';
-import VentilationPanel from './components/VentilationPanel';
-import TrmdPanel from './components/TrmdPanel';
-import TeacherPanel from './components/TeacherPanel';
-import TeacherListPanel from './components/TeacherListPanel';
-import PedagogicalTeamsPanel from './components/PedagogicalTeamsPanel';
-import StructureModal from './components/StructureModal';
 import Sidebar from './components/layout/Sidebar';
 import TopBar from './components/layout/TopBar';
-import LoginModal from './components/LoginModal';
-import DisciplineLoginModal from './components/DisciplineLoginModal';
+
+const VentilationPanel = lazy(() => import('./components/VentilationPanel'));
+const TrmdPanel = lazy(() => import('./components/TrmdPanel'));
+const TeacherPanel = lazy(() => import('./components/TeacherPanel'));
+const TeacherListPanel = lazy(() => import('./components/TeacherListPanel'));
+const PedagogicalTeamsPanel = lazy(() => import('./components/PedagogicalTeamsPanel'));
+const StructureModal = lazy(() => import('./components/StructureModal'));
+const LoginModal = lazy(() => import('./components/LoginModal'));
+const DisciplineLoginModal = lazy(() => import('./components/DisciplineLoginModal'));
 import { 
     subscribeToData, 
     updateVentilationCell, 
@@ -24,6 +25,7 @@ import {
     updateTrmdRemark,
     updateDisciplineLock,
     saveGlobalState,
+    saveAndDeployToGitHub,
     subscribeToAuth, 
     logout,
     User
@@ -60,6 +62,11 @@ const App: React.FC = () => {
   
   // UI State
   const [isStructureModalOpen, setIsStructureModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<{
+    type: 'success' | 'info' | 'error';
+    message: string;
+  } | null>(null);
 
   // Determine Access Rights
   // Admin only if user exists AND is NOT anonymous
@@ -302,11 +309,27 @@ const App: React.FC = () => {
     updateDisciplineLock(key, isLocked, disciplines);
   };
 
-  // --- Force Save (Admin Only - Backup/Init) ---
+  // --- Force Save (Admin Only - Backup/Init + GitHub/Vercel Sync) ---
   const handleForceSave = async () => {
-    if (!isAdmin) return;
+    if (!isAdmin || isSaving) return;
+    setIsSaving(true);
+    setSaveFeedback(null);
     const state = { disciplines, matieres, classes, ventilationData, teachers, assignments, trmdRemarks };
-    await saveGlobalState(state);
+    try {
+      await saveGlobalState(state);
+      const result = await saveAndDeployToGitHub(state);
+      setSaveFeedback({
+        type: result.savedToGitHub ? 'success' : 'info',
+        message: result.message,
+      });
+    } catch (err: any) {
+      setSaveFeedback({
+        type: 'error',
+        message: err?.message || "Erreur lors de l'enregistrement.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleTeacherLogin = (discipline: Discipline) => {
@@ -428,8 +451,8 @@ const App: React.FC = () => {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         isOffline={isOffline}
-        saveStatus={'success'} // Always synced in RT
-        isSaving={false}
+        saveStatus={saveFeedback?.type || 'success'}
+        isSaving={isSaving}
         onSave={handleForceSave}
         user={user}
         disciplineSession={disciplineSession}
@@ -438,6 +461,7 @@ const App: React.FC = () => {
         onLogoutClick={() => {
             logout();
             setDisciplineSession(null);
+            setSaveFeedback(null);
         }}
       />
 
@@ -445,41 +469,80 @@ const App: React.FC = () => {
       <main className="flex-1 flex flex-col h-screen overflow-hidden">
         <TopBar activeTab={activeTab} onExport={handleExport} />
 
+        {saveFeedback && (
+          <div
+            className={`px-6 py-2.5 text-xs flex items-center justify-between border-b shrink-0 ${
+              saveFeedback.type === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : saveFeedback.type === 'error'
+                ? 'bg-red-50 text-red-800 border-red-200'
+                : 'bg-blue-50 text-blue-800 border-blue-200'
+            }`}
+          >
+            <span>{saveFeedback.message}</span>
+            <button
+              onClick={() => setSaveFeedback(null)}
+              className="ml-4 font-semibold underline hover:no-underline"
+            >
+              Fermer
+            </button>
+          </div>
+        )}
+
         {/* Content Area */}
         <div className="flex-1 overflow-hidden p-6 relative">
-          {renderContent()}
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center">
+                <div className="flex items-center gap-2 text-sm text-slate-500">
+                  <Loader2 className="animate-spin text-blue-600 w-5 h-5" />
+                  <span>Chargement de la vue...</span>
+                </div>
+              </div>
+            }
+          >
+            {renderContent()}
+          </Suspense>
         </div>
       </main>
 
       {/* Modals */}
-      <StructureModal 
-        isOpen={isStructureModalOpen}
-        onClose={() => setIsStructureModalOpen(false)}
-        disciplines={disciplines}
-        matieres={matieres}
-        classes={classes}
-        onUpdateDiscipline={handleUpdateDiscipline}
-        onAddDiscipline={handleAddDiscipline}
-        onRemoveDiscipline={handleRemoveDiscipline}
-        onUpdateMatiere={handleUpdateMatiere}
-        onAddMatiere={handleAddMatiere}
-        onRemoveMatiere={handleRemoveMatiere}
-        onAddClass={handleAddClass}
-        onUpdateClass={handleUpdateClass}
-        onRemoveClass={handleRemoveClass}
-      />
-      
-      <LoginModal 
-        isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
-      />
+      <Suspense fallback={null}>
+        {isStructureModalOpen && (
+          <StructureModal 
+            isOpen={isStructureModalOpen}
+            onClose={() => setIsStructureModalOpen(false)}
+            disciplines={disciplines}
+            matieres={matieres}
+            classes={classes}
+            onUpdateDiscipline={handleUpdateDiscipline}
+            onAddDiscipline={handleAddDiscipline}
+            onRemoveDiscipline={handleRemoveDiscipline}
+            onUpdateMatiere={handleUpdateMatiere}
+            onAddMatiere={handleAddMatiere}
+            onRemoveMatiere={handleRemoveMatiere}
+            onAddClass={handleAddClass}
+            onUpdateClass={handleUpdateClass}
+            onRemoveClass={handleRemoveClass}
+          />
+        )}
+        
+        {isLoginModalOpen && (
+          <LoginModal 
+            isOpen={isLoginModalOpen}
+            onClose={() => setIsLoginModalOpen(false)}
+          />
+        )}
 
-      <DisciplineLoginModal
-        isOpen={isDisciplineLoginModalOpen}
-        onClose={() => setIsDisciplineLoginModalOpen(false)}
-        disciplines={disciplines}
-        onLogin={handleTeacherLogin}
-      />
+        {isDisciplineLoginModalOpen && (
+          <DisciplineLoginModal
+            isOpen={isDisciplineLoginModalOpen}
+            onClose={() => setIsDisciplineLoginModalOpen(false)}
+            disciplines={disciplines}
+            onLogin={handleTeacherLogin}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

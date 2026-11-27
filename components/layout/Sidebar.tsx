@@ -95,7 +95,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>{isSaving ? 'Sauvegarde...' : 'Sauvegarder'}</span>
+            <span>{isSaving ? 'Enregistrement...' : 'Enregistrer & Publier'}</span>
           </button>
         )}
 
