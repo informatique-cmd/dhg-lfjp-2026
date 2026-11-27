@@ -35,8 +35,9 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           setEmail(status.adminEmail);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         setAuthStatus(null);
+        setError(err?.message || "Impossible de joindre le serveur d'authentification.");
       });
   }, [isOpen]);
 

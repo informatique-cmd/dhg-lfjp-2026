@@ -402,8 +402,11 @@ export const isUsingLocalFallback = () => !isFirebaseConfigured;
 
 export const fetchAdminAuthStatus = async (): Promise<AdminAuthStatus> => {
   const res = await fetch("/api/auth/status", { cache: "no-store" });
-  if (!res.ok) {
-    throw new Error("Impossible de vérifier la configuration d'authentification.");
+  const contentType = res.headers.get("content-type") || "";
+  if (!res.ok || !contentType.includes("application/json")) {
+    throw new Error(
+      `API d'authentification indisponible (HTTP ${res.status}). Vérifiez que les routes /api sont bien déployées.`
+    );
   }
   return res.json();
 };
@@ -416,7 +419,7 @@ export const setupAdminAccount = async (email: string, password: string) => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.token) {
-    throw new Error(data?.error || "Impossible d'initialiser le compte administrateur.");
+    throw new Error(data?.error || `Impossible d'initialiser le compte (HTTP ${res.status}).`);
   }
   serverAdminToken = data.token;
   memoryAuthUser = {
@@ -435,7 +438,10 @@ export const login = async (email: string, pass: string) => {
     body: JSON.stringify({ email, password: pass }),
   });
 
-  if (res.ok) {
+  const contentType = res.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
+
+  if (res.ok && isJson) {
     const data = await res.json();
     serverAdminToken = data.token;
     memoryAuthUser = {
@@ -448,11 +454,18 @@ export const login = async (email: string, pass: string) => {
     return;
   }
 
-  const errData = await res.json().catch(() => ({}));
+  const errData = isJson ? await res.json().catch(() => ({})) : {};
 
   if (isFirebaseConfigured && auth) {
     await signInWithEmailAndPassword(auth, email, pass);
     return;
+  }
+
+  if (!isJson || res.status === 404 || res.status >= 500) {
+    throw new Error(
+      errData?.error ||
+        `Service de connexion serveur inaccessible (HTTP ${res.status}). Poussez le code à jour sur GitHub et redéployez Vercel.`
+    );
   }
 
   throw new Error(errData?.error || "Email ou mot de passe incorrect.");
