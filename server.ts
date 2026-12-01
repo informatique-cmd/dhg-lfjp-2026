@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   authenticateAdmin,
   commitDhgStateToGitHub,
+  fetchDhgStateFromGitHub,
   getAuthStatus,
   isValidDhgStatePayload,
   setupFirstAdminPassword,
@@ -44,6 +45,40 @@ async function startServer() {
     res.json({ token: result.token, email: result.email });
   });
 
+  app.get('/api/dhg-state', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const publicDir = path.resolve(process.cwd(), 'public');
+    const stateFile = path.resolve(publicDir, 'dhg-state.json');
+
+    let localState: Record<string, unknown> | null = null;
+    if (stateFile.startsWith(publicDir + path.sep)) {
+      try {
+        const raw = await fs.readFile(stateFile, 'utf8');
+        localState = JSON.parse(raw) as Record<string, unknown>;
+      } catch {
+        // Local file may not exist yet
+      }
+    }
+
+    const ghState = await fetchDhgStateFromGitHub();
+    const localTime =
+      typeof localState?.updatedAt === 'string' ? Date.parse(localState.updatedAt) || 0 : 0;
+    const ghTime =
+      typeof ghState?.updatedAt === 'string' ? Date.parse(ghState.updatedAt) || 0 : 0;
+
+    if (ghState && ghTime >= localTime) {
+      res.json(ghState);
+      return;
+    }
+
+    if (localState) {
+      res.json(localState);
+      return;
+    }
+
+    res.status(404).json({ error: 'Aucune donnée publiée trouvée.' });
+  });
+
   app.post('/api/save-github', async (req, res) => {
     const session = verifyBearerToken(req.headers.authorization);
     if (!session) {
@@ -63,18 +98,20 @@ async function startServer() {
       return;
     }
 
+    const updatedAt = new Date().toISOString();
+
     try {
       await fs.mkdir(publicDir, { recursive: true });
       await fs.writeFile(
         stateFile,
-        JSON.stringify({ updatedAt: new Date().toISOString(), ...req.body }, null, 2),
+        JSON.stringify({ updatedAt, ...req.body }, null, 2),
         'utf8'
       );
     } catch {
       // Non-fatal if filesystem is read-only
     }
 
-    const gitHubResult = await commitDhgStateToGitHub(req.body);
+    const gitHubResult = await commitDhgStateToGitHub(req.body, updatedAt);
     res.json({ ok: true, ...gitHubResult });
   });
 

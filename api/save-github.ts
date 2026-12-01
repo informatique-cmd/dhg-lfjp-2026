@@ -117,31 +117,40 @@ export default async function handler(req: any, res: any) {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'dhg-lfjp-2026-server',
     'X-GitHub-Api-Version': '2022-11-28',
+    'Cache-Control': 'no-cache',
   };
 
   try {
     let existingSha: string | undefined;
-    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, {
-      method: 'GET',
-      headers,
-    });
+    const getRes = await fetch(
+      `${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+      {
+        method: 'GET',
+        headers,
+        cache: 'no-store',
+      }
+    );
 
     if (getRes.ok) {
       const existingData = (await getRes.json()) as { sha?: string };
       existingSha = existingData.sha;
     } else if (getRes.status !== 404) {
-      res.status(200).json({
-        ok: true,
+      const getErr = (await getRes.json().catch(() => ({}))) as { message?: string };
+      res.status(502).json({
+        ok: false,
         savedToGitHub: false,
         reason: 'error',
-        message: `Erreur lecture GitHub (HTTP ${getRes.status}).`,
+        message: `Erreur lecture GitHub (HTTP ${getRes.status})${
+          getErr?.message ? ` : ${getErr.message}` : ''
+        }.`,
       });
       return;
     }
 
+    const updatedAt = new Date().toISOString();
     const contentString = JSON.stringify(
       {
-        updatedAt: new Date().toISOString(),
+        updatedAt,
         ...body,
       },
       null,
@@ -149,7 +158,7 @@ export default async function handler(req: any, res: any) {
     );
 
     const putBody: Record<string, string> = {
-      message: `chore(dhg): mise a jour des donnees (${new Date().toISOString()})`,
+      message: `chore(dhg): mise a jour des donnees (${updatedAt})`,
       content: Buffer.from(contentString, 'utf8').toString('base64'),
       branch,
     };
@@ -166,12 +175,16 @@ export default async function handler(req: any, res: any) {
       body: JSON.stringify(putBody),
     });
 
-    if (!putRes.ok) {
-      res.status(200).json({
-        ok: true,
+    if (putRes.status !== 200 && putRes.status !== 201) {
+      const putErr = (await putRes.json().catch(() => ({}))) as { message?: string };
+      res.status(502).json({
+        ok: false,
         savedToGitHub: false,
+        updatedAt,
         reason: 'error',
-        message: `Échec du commit GitHub (HTTP ${putRes.status}). Vérifiez les droits du GITHUB_TOKEN.`,
+        message: `Échec du commit GitHub (HTTP ${putRes.status})${
+          putErr?.message ? ` : ${putErr.message}` : '. Vérifiez les droits du GITHUB_TOKEN.'
+        }`,
       });
       return;
     }
@@ -180,15 +193,16 @@ export default async function handler(req: any, res: any) {
     res.status(200).json({
       ok: true,
       savedToGitHub: true,
+      updatedAt,
       commitSha: putResult.commit?.sha || '',
       message: 'Données enregistrées et poussées sur GitHub — déploiement Vercel déclenché.',
     });
-  } catch {
-    res.status(200).json({
-      ok: true,
+  } catch (err: any) {
+    res.status(502).json({
+      ok: false,
       savedToGitHub: false,
       reason: 'error',
-      message: 'Erreur réseau lors de la synchronisation GitHub.',
+      message: `Erreur réseau lors de la synchronisation GitHub : ${err?.message || 'inconnue'}.`,
     });
   }
 }

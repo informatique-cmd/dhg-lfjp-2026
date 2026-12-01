@@ -109,10 +109,14 @@ const emitAuthChange = () => {
   authListeners.forEach((cb) => cb(effective));
 };
 
-const persistLocalData = (nextData: any) => {
-  localDataCache = nextData;
+const persistLocalData = (nextData: any, isDirtyEdit = true) => {
+  localDataCache = {
+    ...nextData,
+    updatedAt: isDirtyEdit ? new Date().toISOString() : nextData.updatedAt,
+    _dirty: isDirtyEdit,
+  };
   try {
-    localStorage.setItem(LOCAL_STORAGE_DATA_KEY, JSON.stringify(nextData));
+    localStorage.setItem(LOCAL_STORAGE_DATA_KEY, JSON.stringify(localDataCache));
   } catch {
     // ignore storage errors
   }
@@ -123,7 +127,64 @@ const handleWriteError = (error: any, context: string) => {
   console.error(`Erreur ${context}:`, error?.code || "NoCode", error?.message || "NoMessage");
 };
 
-// --- Fonctions de Données (Firestore Temps Réel + Fallback Local /dhg-state.json) ---
+const fetchRemotePublishedState = async (): Promise<any | null> => {
+  const repo = (import.meta.env.VITE_GITHUB_REPO || "informatique-cmd/dhg-lfjp-2026").trim();
+  const branch = (import.meta.env.VITE_GITHUB_BRANCH || "main").trim();
+  const cacheBuster = Date.now();
+
+  const sources: { url: string; headers: Record<string, string> }[] = [
+    {
+      url: `/api/dhg-state?t=${cacheBuster}`,
+      headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
+    },
+    {
+      url: `https://api.github.com/repos/${repo}/contents/public/dhg-state.json?ref=${encodeURIComponent(
+        branch
+      )}&t=${cacheBuster}`,
+      headers: {
+        Accept: "application/vnd.github.raw+json",
+        "Cache-Control": "no-cache",
+      },
+    },
+    {
+      url: `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(
+        branch
+      )}/public/dhg-state.json?t=${cacheBuster}`,
+      headers: { "Cache-Control": "no-cache" },
+    },
+    {
+      url: `/dhg-state.json?t=${cacheBuster}`,
+      headers: { "Cache-Control": "no-cache" },
+    },
+  ];
+
+  for (const source of sources) {
+    try {
+      const res = await fetch(source.url, {
+        cache: "no-store",
+        headers: source.headers,
+      });
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (!text || text.trim().startsWith("<")) continue;
+      const data = JSON.parse(text);
+      if (data && typeof data === "object" && Array.isArray(data.disciplines)) {
+        return data;
+      }
+    } catch {
+      // try next source
+    }
+  }
+  return null;
+};
+
+const parseIsoTime = (iso: unknown): number => {
+  if (typeof iso !== "string") return 0;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : 0;
+};
+
+// --- Fonctions de Données (Firestore Temps Réel + Synchronisation GitHub) ---
 
 export const subscribeToData = (callback: (data: any) => void) => {
   if (!isFirebaseConfigured || !docRef) {
@@ -131,19 +192,24 @@ export const subscribeToData = (callback: (data: any) => void) => {
     Promise.resolve().then(async () => {
       if (!hasHydratedStaticState) {
         hasHydratedStaticState = true;
-        try {
-          const hasLocalEdits = Boolean(localStorage.getItem(LOCAL_STORAGE_DATA_KEY));
-          if (!hasLocalEdits) {
-            const res = await fetch("/dhg-state.json", { cache: "no-store" });
-            if (res.ok) {
-              const staticData = await res.json();
-              if (staticData && typeof staticData === "object") {
-                localDataCache = { ...getInitialLocalData(), ...staticData };
-              }
+        const remoteData = await fetchRemotePublishedState();
+        if (remoteData) {
+          const remoteTime = parseIsoTime(remoteData.updatedAt);
+          const localTime = parseIsoTime(localDataCache?.updatedAt);
+          const isLocalDirty = Boolean(localDataCache?._dirty);
+
+          if (!isLocalDirty || remoteTime >= localTime || localTime === 0) {
+            localDataCache = {
+              ...getInitialLocalData(),
+              ...remoteData,
+              _dirty: false,
+            };
+            try {
+              localStorage.setItem(LOCAL_STORAGE_DATA_KEY, JSON.stringify(localDataCache));
+            } catch {
+              // ignore storage errors
             }
           }
-        } catch {
-          // /dhg-state.json optional before first save
         }
       }
       callback({ ...localDataCache });
@@ -173,7 +239,7 @@ export const subscribeToData = (callback: (data: any) => void) => {
 
 export const saveGlobalState = async (data: any) => {
   if (!isFirebaseConfigured || !docRef) {
-    persistLocalData({ ...localDataCache, ...data });
+    persistLocalData({ ...localDataCache, ...data }, true);
     return;
   }
   try {
@@ -191,29 +257,59 @@ export const saveAndDeployToGitHub = async (
     return {
       savedToGitHub: false,
       message:
-        "Modifications enregistrées. Connectez-vous avec le compte admin serveur pour déclencher la mise à jour GitHub/Vercel.",
+        "Session admin serveur requise : impossible de pousser vers GitHub. Reconnectez-vous en tant que proviseur.",
     };
   }
 
-  const res = await fetch("/api/save-github", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${serverAdminToken}`,
-    },
-    body: JSON.stringify(data),
-  });
+  let res: Response;
+  try {
+    res = await fetch("/api/save-github", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${serverAdminToken}`,
+      },
+      body: JSON.stringify(data),
+    });
+  } catch (err: any) {
+    throw new Error(
+      `Erreur réseau lors de la connexion au serveur de sauvegarde : ${err?.message || "inconnue"}`
+    );
+  }
 
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(body?.error || "Erreur lors de l'enregistrement sur le serveur.");
+    throw new Error(
+      body?.message || body?.error || `Erreur lors de l'enregistrement sur le serveur (HTTP ${res.status}).`
+    );
+  }
+
+  if (!body?.savedToGitHub) {
+    return {
+      savedToGitHub: false,
+      message:
+        body?.message ||
+        body?.error ||
+        "Échec de l'enregistrement sur GitHub : réponse invalide du serveur.",
+    };
+  }
+
+  if (!isFirebaseConfigured || !docRef) {
+    persistLocalData(
+      {
+        ...localDataCache,
+        ...data,
+        updatedAt: body?.updatedAt || new Date().toISOString(),
+      },
+      false
+    );
   }
 
   return {
-    savedToGitHub: Boolean(body?.savedToGitHub),
+    savedToGitHub: true,
     message:
       body?.message ||
-      "Modifications enregistrées.",
+      "Données enregistrées et poussées sur GitHub — déploiement Vercel déclenché.",
   };
 };
 

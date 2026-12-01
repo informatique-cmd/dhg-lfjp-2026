@@ -197,10 +197,11 @@ export const isValidDhgStatePayload = (body: unknown): body is DhgStatePayload =
 };
 
 export const commitDhgStateToGitHub = async (
-  payload: DhgStatePayload
+  payload: DhgStatePayload,
+  updatedAt: string = new Date().toISOString()
 ): Promise<
-  | { savedToGitHub: true; commitSha: string; message: string }
-  | { savedToGitHub: false; reason: 'unconfigured' | 'error'; message: string }
+  | { savedToGitHub: true; updatedAt: string; commitSha: string; message: string }
+  | { savedToGitHub: false; updatedAt: string; reason: 'unconfigured' | 'error'; message: string }
 > => {
   const token = process.env.GITHUB_TOKEN;
   const repo = (process.env.GITHUB_REPO || 'informatique-cmd/dhg-lfjp-2026').trim();
@@ -209,6 +210,7 @@ export const commitDhgStateToGitHub = async (
   if (!token) {
     return {
       savedToGitHub: false,
+      updatedAt,
       reason: 'unconfigured',
       message:
         'Sauvegardé localement. Ajoutez GITHUB_TOKEN dans les variables serveur pour activer le push automatique vers GitHub et le redéploiement Vercel.',
@@ -218,6 +220,7 @@ export const commitDhgStateToGitHub = async (
   if (!REPO_PATTERN.test(repo) || !BRANCH_PATTERN.test(branch) || branch.includes('..')) {
     return {
       savedToGitHub: false,
+      updatedAt,
       reason: 'error',
       message: 'Configuration GITHUB_REPO ou GITHUB_BRANCH invalide.',
     };
@@ -230,29 +233,38 @@ export const commitDhgStateToGitHub = async (
     Accept: 'application/vnd.github+json',
     'User-Agent': 'dhg-lfjp-2026-server',
     'X-GitHub-Api-Version': '2022-11-28',
+    'Cache-Control': 'no-cache',
   };
 
   try {
     let existingSha: string | undefined;
-    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, {
-      method: 'GET',
-      headers,
-    });
+    const getRes = await fetch(
+      `${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+      {
+        method: 'GET',
+        headers,
+        cache: 'no-store',
+      }
+    );
 
     if (getRes.ok) {
       const existingData = (await getRes.json()) as { sha?: string };
       existingSha = existingData.sha;
     } else if (getRes.status !== 404) {
+      const getErr = (await getRes.json().catch(() => ({}))) as { message?: string };
       return {
         savedToGitHub: false,
+        updatedAt,
         reason: 'error',
-        message: `Erreur lecture GitHub (HTTP ${getRes.status}).`,
+        message: `Erreur lecture GitHub (HTTP ${getRes.status})${
+          getErr?.message ? ` : ${getErr.message}` : ''
+        }.`,
       };
     }
 
     const contentString = JSON.stringify(
       {
-        updatedAt: new Date().toISOString(),
+        updatedAt,
         ...payload,
       },
       null,
@@ -260,7 +272,7 @@ export const commitDhgStateToGitHub = async (
     );
 
     const putBody: Record<string, string> = {
-      message: `chore(dhg): mise a jour des donnees (${new Date().toISOString()})`,
+      message: `chore(dhg): mise a jour des donnees (${updatedAt})`,
       content: Buffer.from(contentString, 'utf8').toString('base64'),
       branch,
     };
@@ -277,25 +289,66 @@ export const commitDhgStateToGitHub = async (
       body: JSON.stringify(putBody),
     });
 
-    if (!putRes.ok) {
+    if (putRes.status !== 200 && putRes.status !== 201) {
+      const putErr = (await putRes.json().catch(() => ({}))) as { message?: string };
       return {
         savedToGitHub: false,
+        updatedAt,
         reason: 'error',
-        message: `Échec du commit GitHub (HTTP ${putRes.status}). Vérifiez les droits du GITHUB_TOKEN.`,
+        message: `Échec du commit GitHub (HTTP ${putRes.status})${
+          putErr?.message ? ` : ${putErr.message}` : '. Vérifiez les droits du GITHUB_TOKEN.'
+        }`,
       };
     }
 
     const putResult = (await putRes.json()) as { commit?: { sha?: string } };
     return {
       savedToGitHub: true,
+      updatedAt,
       commitSha: putResult.commit?.sha || '',
       message: 'Données enregistrées et poussées sur GitHub — déploiement Vercel déclenché.',
     };
-  } catch {
+  } catch (err: any) {
     return {
       savedToGitHub: false,
+      updatedAt,
       reason: 'error',
-      message: 'Erreur réseau lors de la synchronisation GitHub.',
+      message: `Erreur réseau lors de la synchronisation GitHub : ${err?.message || 'inconnue'}.`,
     };
+  }
+};
+
+export const fetchDhgStateFromGitHub = async (): Promise<Record<string, unknown> | null> => {
+  const token = process.env.GITHUB_TOKEN;
+  const repo = (process.env.GITHUB_REPO || 'informatique-cmd/dhg-lfjp-2026').trim();
+  const branch = (process.env.GITHUB_BRANCH || 'main').trim();
+
+  if (!token || !REPO_PATTERN.test(repo) || !BRANCH_PATTERN.test(branch) || branch.includes('..')) {
+    return null;
+  }
+
+  const apiUrl = `https://api.github.com/repos/${repo}/contents/public/dhg-state.json?ref=${encodeURIComponent(
+    branch
+  )}&t=${Date.now()}`;
+  try {
+    const ghRes = await fetch(apiUrl, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'dhg-lfjp-2026-server',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Cache-Control': 'no-cache',
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!ghRes.ok) return null;
+    const data = (await ghRes.json()) as { content?: string };
+    if (!data?.content) return null;
+    const decoded = Buffer.from(data.content.replace(/\n/g, ''), 'base64').toString('utf8');
+    return JSON.parse(decoded) as Record<string, unknown>;
+  } catch {
+    return null;
   }
 };

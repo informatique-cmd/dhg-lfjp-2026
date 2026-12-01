@@ -319,7 +319,7 @@ const App: React.FC = () => {
       await saveGlobalState(state);
       const result = await saveAndDeployToGitHub(state);
       setSaveFeedback({
-        type: result.savedToGitHub ? 'success' : 'info',
+        type: result.savedToGitHub ? 'success' : 'error',
         message: result.message,
       });
     } catch (err: any) {
@@ -438,8 +438,8 @@ const App: React.FC = () => {
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <div className="text-center">
           <Loader2 className="animate-spin text-blue-600 w-12 h-12 mb-4 mx-auto" />
-          <h2 className="text-xl font-semibold text-slate-700">Synchronisation...</h2>
-          <p className="text-slate-500 text-sm mt-2">Initialisation des données</p>
+          <h2 className="text-xl font-semibold text-slate-700">Synchronisation des données...</h2>
+          <p className="text-slate-500 text-sm mt-2">Chargement de la dernière version enregistrée</p>
         </div>
       </div>
     );
