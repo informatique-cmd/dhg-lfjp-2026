@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T10:01:36.420Z",
+  "updatedAt": "2026-12-01T14:02:00.244Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -480,838 +480,838 @@
   "ventilationData": {
     "6eme1": {
       "lettres": {
-        "whole": 4.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 4.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "6eme2": {
       "lettres": {
-        "whole": 4.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 4.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "5eme1": {
       "lettres": {
-        "whole": 4.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 3.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "5eme2": {
       "lettres": {
-        "whole": 4.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 3.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "4eme1": {
       "lettres": {
-        "whole": 4.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 3.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "4eme2": {
       "lettres": {
-        "whole": 4.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 3.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "3eme1": {
       "lettres": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 3.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "3eme2": {
       "lettres": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 3.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 1,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "2nde1": {
       "lettres": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "2nde2": {
       "lettres": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "1ere1": {
       "lettres": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "llce_amc": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hggsp": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_maths": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths_co": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_pc": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_svt": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "1ere2": {
       "lettres": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 2.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "llce_amc": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hggsp": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_maths": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths_co": {
-        "whole": 1.5,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_pc": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_svt": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "term1": {
       "philo": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "llce_amc": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hggsp": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_maths": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths_co": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths_ex": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_pc": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_svt": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
     },
     "term2": {
       "philo": {
-        "whole": 4,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "anglais": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "llce_amc": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "espagnol": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "hggsp": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_maths": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths_co": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "maths_ex": {
-        "whole": 3,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_pc": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "spe_svt": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 2,
+        "whole": 0,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 6,
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
