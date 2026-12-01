@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Settings, Search, Layers } from 'lucide-react';
+import { Settings, Search, Layers, RotateCcw, AlertTriangle } from 'lucide-react';
 import {
   Classe,
   Discipline,
@@ -40,6 +40,7 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>('ALL');
   const [selectedLevel, setSelectedLevel] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
   const levels = useMemo(
     () => Array.from(new Set(classes.map((c) => c.level))),
@@ -123,6 +124,55 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
     onUpdate(classId, matiereId, field, parsed);
   };
 
+  const handleConfirmReset = () => {
+    if (isReadOnly) return;
+    const updates: { classId: string; matiereId: string; values: VentilationAllocation }[] = [];
+    const seen = new Set<string>();
+
+    Object.keys(data).forEach((classId) => {
+      const classData = data[classId];
+      if (!classData) return;
+      Object.keys(classData).forEach((matiereId) => {
+        const key = `${classId}::${matiereId}`;
+        seen.add(key);
+        const existing = classData[matiereId];
+        if (
+          existing &&
+          (existing.whole !== 0 ||
+            existing.split !== 0 ||
+            existing.ap !== 0 ||
+            typeof existing.manualProf === 'number')
+        ) {
+          updates.push({
+            classId,
+            matiereId,
+            values: { whole: 0, split: 0, ap: 0 },
+          });
+        }
+      });
+    });
+
+    classes.forEach((c) => {
+      matieres.forEach((m) => {
+        const key = `${c.id}::${m.id}`;
+        if (seen.has(key)) return;
+        const existing = data[c.id]?.[m.id];
+        if (existing) {
+          updates.push({
+            classId: c.id,
+            matiereId: m.id,
+            values: { whole: 0, split: 0, ap: 0 },
+          });
+        }
+      });
+    });
+
+    if (updates.length > 0) {
+      onBulkUpdate(updates);
+    }
+    setIsResetModalOpen(false);
+  };
+
   return (
     <div className="h-full flex flex-col gap-4">
       <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
@@ -179,6 +229,14 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
               >
                 <Layers className="w-4 h-4 text-blue-600" />
                 <span>Pré-remplir B.O.</span>
+              </button>
+              <button
+                onClick={() => setIsResetModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-300 bg-white hover:bg-red-50 text-red-700 text-sm font-medium transition-colors"
+                title="Remettre à zéro toutes les heures saisies dans le tableau DHG"
+              >
+                <RotateCcw className="w-4 h-4 text-red-600" />
+                <span>Réinitialiser</span>
               </button>
               <button
                 onClick={onOpenStructure}
@@ -345,6 +403,36 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
           </tfoot>
         </table>
       </div>
+
+      {isResetModalOpen && !isReadOnly && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2.5 text-slate-800 font-semibold">
+              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
+              <span>Confirmer la réinitialisation</span>
+            </div>
+            <div className="p-5 text-sm text-slate-600">
+              Êtes-vous sûr de vouloir remettre à zéro toutes les heures saisies dans le tableau DHG ? Cette action effacera les heures CE, Grp et AP.
+            </div>
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsResetModalOpen(false)}
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmReset}
+                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors"
+              >
+                Confirmer la réinitialisation
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
