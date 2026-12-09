@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Plus, Trash2, Check, ArrowUp, ArrowDown, Palette } from 'lucide-react';
 import { Classe, Discipline, Matiere } from '../types';
 import {
@@ -49,6 +49,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
 
   const [newDiscLabel, setNewDiscLabel] = useState('');
   const [newDiscColor, setNewDiscColor] = useState('');
+  const [autoCreateMatiere, setAutoCreateMatiere] = useState(true);
   const [openColorPickerKey, setOpenColorPickerKey] = useState<string | null>(null);
 
   const [newMatLabel, setNewMatLabel] = useState('');
@@ -56,6 +57,8 @@ const StructureModal: React.FC<StructureModalProps> = ({
   const [newMatLevels, setNewMatLevels] = useState<string[]>([]);
   const [newClassLabel, setNewClassLabel] = useState('');
   const [newClassLevel, setNewClassLevel] = useState('6EME');
+
+  const newMatInputRef = useRef<HTMLInputElement | null>(null);
 
   const [pendingDelete, setPendingDelete] = useState<PendingDeleteTarget | null>(null);
 
@@ -89,6 +92,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
     );
     setNewDiscLabel('');
     setNewDiscColor(pickNextDistinctDisciplineColor(coloredDisciplines));
+    setAutoCreateMatiere(true);
     setOpenColorPickerKey(null);
     setNewMatLabel('');
     setNewMatDisc(coloredDisciplines[0]?.key || '');
@@ -140,9 +144,9 @@ const StructureModal: React.FC<StructureModalProps> = ({
     ];
     setDraftDisciplines(nextDisciplines);
 
-    // Auto-create the primary associated Matiere so the new discipline appears immediately in DHG / TRMD / Répartition
     const hasExistingMatiere = draftMatieres.some((m) => m.disciplineKey === key);
-    if (!hasExistingMatiere) {
+    const shouldCreateMatiere = autoCreateMatiere && !hasExistingMatiere;
+    if (shouldCreateMatiere) {
       const matId = `${cleanLabel
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '_')
@@ -166,29 +170,20 @@ const StructureModal: React.FC<StructureModalProps> = ({
     setNewDiscLabel('');
     setNewDiscColor(pickNextDistinctDisciplineColor(nextDisciplines));
     setNewMatDisc(key);
-    onNotify?.('Discipline et matière associée ajoutées avec succès', 'success');
+    onNotify?.(
+      shouldCreateMatiere
+        ? 'Discipline et matière associée ajoutées avec succès'
+        : 'Discipline ajoutée avec succès',
+      'success'
+    );
   };
 
-  const handleCreateDefaultMatiereForDiscipline = (disc: Discipline) => {
-    const matId = `${disc.label
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '') || 'mat'}_${Date.now()}`;
-    setDraftMatieres((prev) =>
-      sortMatieresByDisciplines(
-        [
-          ...prev,
-          {
-            id: matId,
-            label: disc.label,
-            disciplineKey: disc.key,
-            levels: getDefaultNewLevels(availableLevels),
-          },
-        ],
-        draftDisciplines
-      )
-    );
-    onNotify?.(`Matière ${disc.label} créée`, 'success');
+  const handleQuickAddMatiereForDiscipline = (disciplineKey: string) => {
+    setNewMatDisc(disciplineKey);
+    setTab('matieres');
+    window.setTimeout(() => {
+      newMatInputRef.current?.focus();
+    }, 0);
   };
 
   const handleUpdateDisc = (key: string, updates: Partial<Discipline>) => {
@@ -211,8 +206,12 @@ const StructureModal: React.FC<StructureModalProps> = ({
   const handleConfirmDelete = () => {
     if (!pendingDelete) return;
     if (pendingDelete.kind === 'discipline') {
-      setDraftDisciplines((prev) => prev.filter((d) => d.key !== pendingDelete.key));
+      const remaining = draftDisciplines.filter((d) => d.key !== pendingDelete.key);
+      setDraftDisciplines(remaining);
       setDraftMatieres((prev) => prev.filter((m) => m.disciplineKey !== pendingDelete.key));
+      if (newMatDisc === pendingDelete.key) {
+        setNewMatDisc(remaining[0]?.key || '');
+      }
       onNotify?.('Discipline supprimée', 'info');
     } else if (pendingDelete.kind === 'matiere') {
       setDraftMatieres((prev) => prev.filter((m) => m.id !== pendingDelete.id));
@@ -388,7 +387,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
                     type="text"
                     value={newDiscLabel}
                     onChange={(e) => setNewDiscLabel(e.target.value)}
-                    placeholder="Nouvelle discipline (crée automatiquement sa matière associée)..."
+                    placeholder="Nouvelle discipline..."
                     className="flex-1 min-w-[220px] px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                   />
                   <button
@@ -399,6 +398,15 @@ const StructureModal: React.FC<StructureModalProps> = ({
                     <span>Ajouter</span>
                   </button>
                 </div>
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoCreateMatiere}
+                    onChange={(e) => setAutoCreateMatiere(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-blue-600 rounded"
+                  />
+                  <span>Créer automatiquement une matière du même nom</span>
+                </label>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="font-medium text-slate-600 mr-1 flex items-center gap-1">
                     <Palette className="w-3.5 h-3.5" />
@@ -469,16 +477,25 @@ const StructureModal: React.FC<StructureModalProps> = ({
                           className="px-2.5 py-1 border border-slate-300 rounded text-sm font-medium flex-1 min-w-[180px]"
                         />
 
-                        {linkedMatieresCount === 0 && (
-                          <button
-                            type="button"
-                            onClick={() => handleCreateDefaultMatiereForDiscipline(d)}
-                            className="px-2 py-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-medium"
-                            title="Créer la matière principale associée pour afficher cette discipline dans le tableau DHG"
-                          >
-                            + Créer matière
-                          </button>
-                        )}
+                        <span
+                          className={`px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap ${
+                            linkedMatieresCount === 0
+                              ? 'border-orange-300 bg-orange-50 text-orange-700'
+                              : 'border-slate-200 bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {linkedMatieresCount} matière{linkedMatieresCount > 1 ? 's' : ''}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => handleQuickAddMatiereForDiscipline(d.key)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-medium whitespace-nowrap transition-colors"
+                          title={`Ajouter une nouvelle matière rattachée à ${d.label}`}
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Ajouter matière</span>
+                        </button>
 
                         <label className="flex items-center gap-1.5 text-xs text-slate-600">
                           <input
@@ -552,6 +569,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
               >
                 <div className="flex flex-wrap gap-2">
                   <input
+                    ref={newMatInputRef}
                     type="text"
                     value={newMatLabel}
                     onChange={(e) => setNewMatLabel(e.target.value)}
@@ -559,7 +577,11 @@ const StructureModal: React.FC<StructureModalProps> = ({
                     className="flex-1 min-w-[200px] px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                   />
                   <select
-                    value={newMatDisc}
+                    value={
+                      draftDisciplines.some((d) => d.key === newMatDisc)
+                        ? newMatDisc
+                        : draftDisciplines[0]?.key || ''
+                    }
                     onChange={(e) => setNewMatDisc(e.target.value)}
                     className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                   >
