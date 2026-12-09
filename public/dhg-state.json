@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T11:01:04.340Z",
+  "updatedAt": "2026-12-09T11:12:51.909Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -490,42 +490,42 @@
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 4.5,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       }
@@ -542,42 +542,42 @@
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 4.5,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       }
@@ -594,47 +594,47 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 0.5,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 3.5,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       }
@@ -651,47 +651,47 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 0.5,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 3.5,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       }
@@ -708,47 +708,47 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 3.5,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       }
@@ -765,47 +765,47 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 3.5,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       }
@@ -822,47 +822,47 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 2,
+        "split": 2,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 3.5,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       }
@@ -879,47 +879,47 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 0.5,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 3.5,
         "split": 0,
         "ap": 0
       },
       "techno": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "musique": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "arts": {
-        "whole": 0,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       }
@@ -936,37 +936,37 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 0.5,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       }
@@ -983,37 +983,37 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 0.5,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "maths": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       }
@@ -1035,57 +1035,57 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "hggsp": {
-        "whole": 0,
-        "split": 0,
+        "whole": 2,
+        "split": 2,
         "ap": 0
       },
       "spe_maths": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       },
       "maths_co": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "spe_pc": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "spe_svt": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       }
@@ -1107,13 +1107,13 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "hggsp": {
@@ -1122,42 +1122,42 @@
         "ap": 0
       },
       "spe_maths": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       },
       "maths_co": {
-        "whole": 0,
+        "whole": 1.5,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "spe_pc": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "spe_svt": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       }
@@ -1179,62 +1179,62 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "hggsp": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       },
       "spe_maths": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       },
       "maths_co": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       },
       "maths_ex": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "spe_pc": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "spe_svt": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       }
@@ -1256,13 +1256,13 @@
         "ap": 0
       },
       "espagnol": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
-        "whole": 0,
-        "split": 0,
+        "whole": 1.5,
+        "split": 1.5,
         "ap": 0
       },
       "hggsp": {
@@ -1271,47 +1271,47 @@
         "ap": 0
       },
       "spe_maths": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       },
       "maths_co": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       },
       "maths_ex": {
-        "whole": 0,
+        "whole": 3,
         "split": 0,
         "ap": 0
       },
       "spc": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "spe_pc": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       },
       "svt": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "spe_svt": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       },
       "eps": {
-        "whole": 0,
+        "whole": 2,
         "split": 0,
         "ap": 0
       },
       "ses": {
-        "whole": 0,
+        "whole": 6,
         "split": 0,
         "ap": 0
       }
