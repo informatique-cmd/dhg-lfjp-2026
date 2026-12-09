@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T12:27:48.626Z",
+  "updatedAt": "2026-12-09T12:33:38.240Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -1360,8 +1360,8 @@
     {
       "id": "t_capel",
       "civility": "Mme",
-      "lastName": "CAPEL",
-      "firstName": "Eve",
+      "lastName": "Dablin",
+      "firstName": "Lorraine",
       "contractHours": 8,
       "disciplines": [
         {
@@ -1464,8 +1464,8 @@
     {
       "id": "t_fall_n",
       "civility": "Mme",
-      "lastName": "FALL",
-      "firstName": "Nafissatou",
+      "lastName": "Faye",
+      "firstName": "Maryelle",
       "contractHours": 20,
       "disciplines": [
         {
@@ -1529,8 +1529,8 @@
     {
       "id": "t_jait",
       "civility": "Mme",
-      "lastName": "JAÏT",
-      "firstName": "Layla",
+      "lastName": "ANGLAIS",
+      "firstName": "prof",
       "contractHours": 20,
       "disciplines": [
         {
@@ -1606,9 +1606,9 @@
     },
     {
       "id": "t_ndoye",
-      "civility": "M.",
-      "lastName": "NDOYE",
-      "firstName": "Abdoulaye",
+      "civility": "Mme",
+      "lastName": "Rivière",
+      "firstName": "Sandrine",
       "contractHours": 20,
       "disciplines": [
         {
