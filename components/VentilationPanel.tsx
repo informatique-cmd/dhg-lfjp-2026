@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Settings, Search, Layers, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Settings, Search, Layers, RotateCcw, Pencil } from 'lucide-react';
 import {
   Classe,
   Discipline,
@@ -12,6 +12,7 @@ import {
   isMatiereAllowedForClass,
   sortMatieresByDisciplines,
 } from '../utils/dhgHelpers';
+import ConfirmModal from './ConfirmModal';
 
 interface VentilationPanelProps {
   classes: Classe[];
@@ -25,7 +26,13 @@ interface VentilationPanelProps {
     hours: number | undefined
   ) => void;
   onBulkUpdate: (
-    updates: { classId: string; matiereId: string; values: VentilationAllocation }[]
+    updates: { classId: string; matiereId: string; values: VentilationAllocation }[],
+    reason?: 'prefill_bo' | 'reset'
+  ) => void;
+  onUpdateOfficialHours: (
+    matiereId: string,
+    level: string,
+    hours: number | undefined
   ) => void;
   onOpenStructure: () => void;
   isReadOnly: boolean;
@@ -38,13 +45,20 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
   data,
   onUpdate,
   onBulkUpdate,
+  onUpdateOfficialHours,
   onOpenStructure,
   isReadOnly,
 }) => {
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>('ALL');
   const [selectedLevel, setSelectedLevel] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
-  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'reset' | 'prefill_bo' | null>(null);
+  const [editingBoCell, setEditingBoCell] = useState<{
+    matiereId: string;
+    classId: string;
+    level: string;
+    value: string;
+  } | null>(null);
 
   const levels = useMemo(
     () => Array.from(new Set(classes.map((c) => c.level))),
@@ -98,28 +112,26 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
     [classTotals]
   );
 
-  const handleApplyOfficialHours = () => {
+  const handleConfirmApplyOfficialHours = () => {
     if (isReadOnly) return;
     const updates: { classId: string; matiereId: string; values: VentilationAllocation }[] = [];
     classes.forEach((c) => {
       sortedMatieres.forEach((m) => {
         if (!isMatiereAllowedForClass(m, c)) return;
         const official = m.officialHours?.[c.level];
-        if (typeof official === 'number' && official > 0) {
-          const existing = data[c.id]?.[m.id];
-          if (!existing || (existing.whole === 0 && existing.split === 0 && existing.ap === 0)) {
-            updates.push({
-              classId: c.id,
-              matiereId: m.id,
-              values: { whole: official, split: 0, ap: 0 },
-            });
-          }
+        if (typeof official === 'number' && official >= 0) {
+          updates.push({
+            classId: c.id,
+            matiereId: m.id,
+            values: { whole: official, split: 0, ap: 0 },
+          });
         }
       });
     });
     if (updates.length > 0) {
-      onBulkUpdate(updates);
+      onBulkUpdate(updates, 'prefill_bo');
     }
+    setPendingAction(null);
   };
 
   const handleNumberChange = (
@@ -177,9 +189,26 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
     });
 
     if (updates.length > 0) {
-      onBulkUpdate(updates);
+      onBulkUpdate(updates, 'reset');
     }
-    setIsResetModalOpen(false);
+    setPendingAction(null);
+  };
+
+  const commitBoEdit = () => {
+    if (!editingBoCell || isReadOnly) {
+      setEditingBoCell(null);
+      return;
+    }
+    const trimmed = editingBoCell.value.trim();
+    if (trimmed === '') {
+      onUpdateOfficialHours(editingBoCell.matiereId, editingBoCell.level, undefined);
+    } else {
+      const parsed = Math.max(0, parseFloat(trimmed));
+      if (Number.isFinite(parsed)) {
+        onUpdateOfficialHours(editingBoCell.matiereId, editingBoCell.level, parsed);
+      }
+    }
+    setEditingBoCell(null);
   };
 
   return (
@@ -232,15 +261,15 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
           {!isReadOnly && (
             <>
               <button
-                onClick={handleApplyOfficialHours}
+                onClick={() => setPendingAction('prefill_bo')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium"
-                title="Pré-remplir les cellules vides avec les heures officielles B.O."
+                title="Appliquer les heures officielles B.O. au tableau"
               >
                 <Layers className="w-4 h-4 text-blue-600" />
                 <span>Pré-remplir B.O.</span>
               </button>
               <button
-                onClick={() => setIsResetModalOpen(true)}
+                onClick={() => setPendingAction('reset')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-300 bg-white hover:bg-red-50 text-red-700 text-sm font-medium transition-colors"
                 title="Remettre à zéro toutes les heures saisies dans le tableau DHG"
               >
@@ -269,7 +298,7 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
               {visibleClasses.map((c) => (
                 <th
                   key={c.id}
-                  className="px-2 py-2 text-center font-semibold text-slate-700 border-r border-slate-200 min-w-[130px]"
+                  className="px-2 py-2 text-center font-semibold text-slate-700 border-r border-slate-200 min-w-[138px]"
                 >
                   <div>{c.label}</div>
                   <div className="text-[10px] font-normal text-slate-500">
@@ -320,6 +349,10 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
                     const alloc = data[c.id]?.[m.id] || { whole: 0, split: 0, ap: 0 };
                     const profHours = computeProfHours(alloc, disc);
                     const official = m.officialHours?.[c.level];
+                    const hasOfficial = typeof official === 'number';
+                    const boDiff = hasOfficial ? Number((profHours - official).toFixed(1)) : 0;
+                    const isEditingThisBo =
+                      editingBoCell?.matiereId === m.id && editingBoCell?.classId === c.id;
 
                     return (
                       <td
@@ -371,16 +404,80 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
                             />
                           )}
                         </div>
-                        <div className="flex items-center justify-between mt-1 px-0.5 text-[10px]">
-                          <span className="text-slate-400">
-                            {official !== undefined ? `BO: ${official}h` : ''}
-                          </span>
+                        <div className="flex items-center justify-between mt-1 px-0.5 text-[10px] gap-1">
+                          {isEditingThisBo ? (
+                            <div className="inline-flex items-center gap-0.5">
+                              <span className="text-slate-500">BO:</span>
+                              <input
+                                type="number"
+                                step="0.5"
+                                min="0"
+                                autoFocus
+                                value={editingBoCell.value}
+                                onChange={(e) =>
+                                  setEditingBoCell((prev) =>
+                                    prev ? { ...prev, value: e.target.value } : null
+                                  )
+                                }
+                                onBlur={commitBoEdit}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    commitBoEdit();
+                                  } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    setEditingBoCell(null);
+                                  }
+                                }}
+                                className="w-11 px-1 py-0 text-center border border-blue-400 rounded bg-white text-[10px] font-medium focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              />
+                            </div>
+                          ) : isReadOnly ? (
+                            <span className="text-slate-400">
+                              {hasOfficial ? `BO: ${official}h` : ''}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingBoCell({
+                                  matiereId: m.id,
+                                  classId: c.id,
+                                  level: c.level,
+                                  value: hasOfficial ? String(official) : '',
+                                })
+                              }
+                              title={`Modifier l'horaire B.O. pour ${m.label} (${c.level})`}
+                              className="group inline-flex items-center gap-0.5 text-slate-400 hover:text-blue-600 transition-colors cursor-pointer"
+                            >
+                              <span className="underline decoration-dotted underline-offset-2">
+                                {hasOfficial ? `BO: ${official}h` : '+ BO'}
+                              </span>
+                              <Pencil className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </button>
+                          )}
                           <span
-                            className={`font-semibold ${
+                            title={
+                              hasOfficial
+                                ? `Total prof : ${profHours}h • Écart B.O. (${official}h) : ${
+                                    boDiff > 0 ? '+' : ''
+                                  }${boDiff}h`
+                                : undefined
+                            }
+                            className={`font-semibold whitespace-nowrap ${
                               profHours > 0 ? 'text-blue-700' : 'text-slate-400'
                             }`}
                           >
                             {profHours}h
+                            {hasOfficial && Math.abs(boDiff) >= 0.05 && (
+                              <span
+                                className={`ml-0.5 text-[9px] font-medium ${
+                                  boDiff > 0 ? 'text-emerald-600' : 'text-amber-600'
+                                }`}
+                              >
+                                ({boDiff > 0 ? `+${boDiff}` : boDiff})
+                              </span>
+                            )}
                           </span>
                         </div>
                       </td>
@@ -414,35 +511,28 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
         </table>
       </div>
 
-      {isResetModalOpen && !isReadOnly && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2.5 text-slate-800 font-semibold">
-              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
-              <span>Confirmer la réinitialisation</span>
-            </div>
-            <div className="p-5 text-sm text-slate-600">
-              Êtes-vous sûr de vouloir remettre à zéro toutes les heures saisies dans le tableau DHG ? Cette action effacera les heures CE, Grp et AP.
-            </div>
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsResetModalOpen(false)}
-                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmReset}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors"
-              >
-                Confirmer la réinitialisation
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        isOpen={pendingAction !== null && !isReadOnly}
+        title={
+          pendingAction === 'reset'
+            ? 'Confirmer la réinitialisation'
+            : 'Confirmer le pré-remplissage B.O.'
+        }
+        message="Attention : cette action va remplacer les heures actuellement saisies dans le tableau. Confirmer ?"
+        confirmLabel={
+          pendingAction === 'reset' ? 'Confirmer la réinitialisation' : 'Confirmer'
+        }
+        cancelLabel="Annuler"
+        variant={pendingAction === 'reset' ? 'danger' : 'warning'}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={() => {
+          if (pendingAction === 'reset') {
+            handleConfirmReset();
+          } else if (pendingAction === 'prefill_bo') {
+            handleConfirmApplyOfficialHours();
+          }
+        }}
+      />
     </div>
   );
 };

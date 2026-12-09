@@ -87,13 +87,12 @@ export const migrateMatieresNonDestructive = (
     const ref = initialMatieres.find((im) => im.id === rawM.id);
     const existingLevels = getMatiereLevels(rawM);
 
-    // Preserve user officialHours while filling missing B.O. reference keys gently
+    // Preserve user officialHours as authoritative when present; only seed from reference if absent
     const mergedOfficialHours: Record<string, number> | undefined =
-      rawM.officialHours || ref?.officialHours
-        ? {
-            ...(ref?.officialHours || {}),
-            ...(rawM.officialHours || {}),
-          }
+      rawM.officialHours !== undefined
+        ? { ...rawM.officialHours }
+        : ref?.officialHours
+        ? { ...ref.officialHours }
         : undefined;
 
     let resolvedLevels: string[];

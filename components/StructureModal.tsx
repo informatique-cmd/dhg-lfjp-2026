@@ -6,6 +6,7 @@ import {
   getUniqueLevels,
   sortMatieresByDisciplines,
 } from '../utils/dhgHelpers';
+import ConfirmModal from './ConfirmModal';
 
 interface StructureModalProps {
   isOpen: boolean;
@@ -18,7 +19,13 @@ interface StructureModalProps {
     matieres: Matiere[];
     classes: Classe[];
   }) => void;
+  onNotify?: (message: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
 }
+
+type PendingDeleteTarget =
+  | { kind: 'discipline'; key: string; label: string }
+  | { kind: 'matiere'; id: string; label: string }
+  | { kind: 'classe'; id: string; label: string };
 
 const StructureModal: React.FC<StructureModalProps> = ({
   isOpen,
@@ -27,6 +34,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
   matieres,
   classes,
   onSaveStructure,
+  onNotify,
 }) => {
   const [tab, setTab] = useState<'disciplines' | 'matieres' | 'classes'>('disciplines');
 
@@ -40,6 +48,8 @@ const StructureModal: React.FC<StructureModalProps> = ({
   const [newMatLevels, setNewMatLevels] = useState<string[]>([]);
   const [newClassLabel, setNewClassLabel] = useState('');
   const [newClassLevel, setNewClassLevel] = useState('6EME');
+
+  const [pendingDelete, setPendingDelete] = useState<PendingDeleteTarget | null>(null);
 
   const availableLevels = useMemo(() => getUniqueLevels(draftClasses), [draftClasses]);
 
@@ -60,6 +70,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
           return {
             ...m,
             levels: existingLevels ? [...existingLevels] : [...initialLevels],
+            officialHours: m.officialHours ? { ...m.officialHours } : undefined,
           };
         }),
         disciplines
@@ -71,6 +82,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
     setNewMatLevels(getDefaultNewLevels(initialLevels));
     setNewClassLabel('');
     setNewClassLevel(initialLevels[0] || '6EME');
+    setPendingDelete(null);
   }, [isOpen, disciplines, matieres, classes]);
 
   const sortedDraftMatieres = useMemo(
@@ -113,6 +125,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
       },
     ]);
     setNewDiscLabel('');
+    onNotify?.('Discipline ajoutée avec succès', 'success');
   };
 
   const handleUpdateDisc = (key: string, updates: Partial<Discipline>) => {
@@ -132,9 +145,20 @@ const StructureModal: React.FC<StructureModalProps> = ({
     });
   };
 
-  const handleRemoveDisc = (key: string) => {
-    setDraftDisciplines((prev) => prev.filter((d) => d.key !== key));
-    setDraftMatieres((prev) => prev.filter((m) => m.disciplineKey !== key));
+  const handleConfirmDelete = () => {
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === 'discipline') {
+      setDraftDisciplines((prev) => prev.filter((d) => d.key !== pendingDelete.key));
+      setDraftMatieres((prev) => prev.filter((m) => m.disciplineKey !== pendingDelete.key));
+      onNotify?.('Discipline supprimée', 'info');
+    } else if (pendingDelete.kind === 'matiere') {
+      setDraftMatieres((prev) => prev.filter((m) => m.id !== pendingDelete.id));
+      onNotify?.('Matière supprimée', 'info');
+    } else if (pendingDelete.kind === 'classe') {
+      setDraftClasses((prev) => prev.filter((c) => c.id !== pendingDelete.id));
+      onNotify?.('Classe supprimée', 'info');
+    }
+    setPendingDelete(null);
   };
 
   const handleAddMat = (e: React.FormEvent) => {
@@ -160,6 +184,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
       )
     );
     setNewMatLabel('');
+    onNotify?.('Matière ajoutée avec succès', 'success');
   };
 
   const handleUpdateMat = (id: string, updates: Partial<Matiere>) => {
@@ -168,6 +193,25 @@ const StructureModal: React.FC<StructureModalProps> = ({
         prev.map((m) => (m.id === id ? { ...m, ...updates } : m)),
         draftDisciplines
       )
+    );
+  };
+
+  const handleUpdateMatOfficialHour = (matiereId: string, level: string, rawValue: string) => {
+    setDraftMatieres((prev) =>
+      prev.map((m) => {
+        if (m.id !== matiereId) return m;
+        const nextOfficialHours: Record<string, number> = { ...(m.officialHours || {}) };
+        if (rawValue.trim() === '') {
+          delete nextOfficialHours[level];
+        } else {
+          const parsed = Math.max(0, parseFloat(rawValue) || 0);
+          nextOfficialHours[level] = parsed;
+        }
+        return {
+          ...m,
+          officialHours: nextOfficialHours,
+        };
+      })
     );
   };
 
@@ -190,10 +234,6 @@ const StructureModal: React.FC<StructureModalProps> = ({
     );
   };
 
-  const handleRemoveMat = (id: string) => {
-    setDraftMatieres((prev) => prev.filter((m) => m.id !== id));
-  };
-
   const handleAddCls = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClassLabel.trim()) return;
@@ -211,16 +251,13 @@ const StructureModal: React.FC<StructureModalProps> = ({
       },
     ]);
     setNewClassLabel('');
+    onNotify?.('Classe ajoutée avec succès', 'success');
   };
 
   const handleUpdateCls = (id: string, updates: Partial<Classe>) => {
     setDraftClasses((prev) =>
       prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
     );
-  };
-
-  const handleRemoveCls = (id: string) => {
-    setDraftClasses((prev) => prev.filter((c) => c.id !== id));
   };
 
   const handleSave = () => {
@@ -240,7 +277,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
           <div>
             <h3 className="font-bold text-slate-800">Structure de l&apos;établissement</h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Gérez les disciplines, les matières, leurs niveaux concernés et les classes.
+              Gérez les disciplines, les matières, leurs niveaux concernés, les heures B.O. et les classes.
             </p>
           </div>
           <button
@@ -345,8 +382,15 @@ const StructureModal: React.FC<StructureModalProps> = ({
                     />
                     <button
                       type="button"
-                      onClick={() => handleRemoveDisc(d.key)}
+                      onClick={() =>
+                        setPendingDelete({
+                          kind: 'discipline',
+                          key: d.key,
+                          label: d.label,
+                        })
+                      }
                       className="p-1.5 text-slate-400 hover:text-red-600 rounded"
+                      title="Supprimer cette discipline"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -462,7 +506,13 @@ const StructureModal: React.FC<StructureModalProps> = ({
                         </select>
                         <button
                           type="button"
-                          onClick={() => handleRemoveMat(m.id)}
+                          onClick={() =>
+                            setPendingDelete({
+                              kind: 'matiere',
+                              id: m.id,
+                              label: m.label,
+                            })
+                          }
                           className="p-1.5 text-slate-400 hover:text-red-600 rounded"
                           title="Supprimer cette matière"
                         >
@@ -510,6 +560,39 @@ const StructureModal: React.FC<StructureModalProps> = ({
                           Aucun
                         </button>
                       </div>
+
+                      {matLevels.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 pl-5 text-xs">
+                          <span className="text-[11px] font-medium text-slate-500">
+                            Heures B.O. :
+                          </span>
+                          {matLevels.map((lvl) => {
+                            const boVal = m.officialHours?.[lvl];
+                            return (
+                              <label
+                                key={lvl}
+                                className="inline-flex items-center gap-1 bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5"
+                              >
+                                <span className="text-[10px] font-semibold text-slate-600">
+                                  {lvl}
+                                </span>
+                                <input
+                                  type="number"
+                                  step="0.5"
+                                  min="0"
+                                  placeholder="—"
+                                  value={boVal === undefined ? '' : boVal}
+                                  onChange={(e) =>
+                                    handleUpdateMatOfficialHour(m.id, lvl, e.target.value)
+                                  }
+                                  className="w-12 px-1 py-0.5 text-[11px] text-center border border-slate-300 rounded bg-white"
+                                />
+                                <span className="text-[10px] text-slate-400">h</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -564,8 +647,15 @@ const StructureModal: React.FC<StructureModalProps> = ({
                     />
                     <button
                       type="button"
-                      onClick={() => handleRemoveCls(c.id)}
+                      onClick={() =>
+                        setPendingDelete({
+                          kind: 'classe',
+                          id: c.id,
+                          label: c.label,
+                        })
+                      }
                       className="p-1.5 text-slate-400 hover:text-red-600 rounded"
+                      title="Supprimer cette classe"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -600,6 +690,21 @@ const StructureModal: React.FC<StructureModalProps> = ({
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(pendingDelete)}
+        title="Confirmer la suppression"
+        message={
+          pendingDelete
+            ? `Attention : supprimer ${pendingDelete.label} effacera également toutes les heures et répartitions associées. Voulez-vous vraiment continuer ?`
+            : ''
+        }
+        confirmLabel="Supprimer définitivement"
+        cancelLabel="Annuler"
+        variant="danger"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };

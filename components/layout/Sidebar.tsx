@@ -22,6 +22,7 @@ interface SidebarProps {
   isOffline: boolean;
   saveStatus: string;
   isSaving: boolean;
+  hasUnpublishedChanges?: boolean;
   onSave: () => void;
   user: User | null;
   disciplineSession: { key: string; label: string } | null;
@@ -35,6 +36,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   setActiveTab,
   isOffline,
   isSaving,
+  hasUnpublishedChanges = false,
   onSave,
   user,
   disciplineSession,
@@ -89,45 +91,62 @@ const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="p-4 border-t border-slate-800 space-y-3">
         {isAdmin && (
-          <button
-            onClick={onSave}
-            disabled={isSaving}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>{isSaving ? 'Enregistrement...' : 'Enregistrer & Publier'}</span>
-          </button>
+          <div className="space-y-1.5">
+            <button
+              onClick={onSave}
+              disabled={isSaving}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors disabled:opacity-50 relative"
+            >
+              <Save className="w-4 h-4" />
+              <span>{isSaving ? 'Enregistrement...' : 'Enregistrer & Publier'}</span>
+              {hasUnpublishedChanges && !isSaving && (
+                <span
+                  className="w-2 h-2 rounded-full bg-amber-300 ring-2 ring-emerald-700"
+                  title="Modifications locales non publiées"
+                />
+              )}
+            </button>
+            {hasUnpublishedChanges && !isSaving && (
+              <p className="text-[11px] text-amber-300 text-center leading-tight">
+                Modifications locales à publier
+              </p>
+            )}
+          </div>
         )}
 
-        <div className="rounded-lg bg-slate-800/80 p-3 text-xs space-y-2">
+        <div className="rounded-lg bg-slate-800/80 p-3 text-xs space-y-2.5">
           {isAdmin ? (
-            <div className="flex items-center justify-between gap-2">
+            <>
               <div className="flex items-center gap-2 text-emerald-400 font-medium truncate">
                 <Unlock className="w-4 h-4 shrink-0" />
-                <span className="truncate">{user?.email || 'Admin connecté'}</span>
+                <span className="truncate" title={user?.email || 'Admin connecté'}>
+                  {user?.email || 'Admin connecté'}
+                </span>
               </div>
               <button
+                type="button"
                 onClick={onLogoutClick}
-                title="Se déconnecter"
-                className="p-1 text-slate-400 hover:text-white rounded"
+                className="w-full flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-900/60 text-slate-300 hover:bg-red-950/60 hover:border-red-500/60 hover:text-red-300 font-medium transition-colors"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span>Se déconnecter</span>
               </button>
-            </div>
+            </>
           ) : isTeacher ? (
-            <div className="flex items-center justify-between gap-2">
+            <>
               <div className="flex items-center gap-2 text-amber-400 font-medium truncate">
                 <KeyRound className="w-4 h-4 shrink-0" />
                 <span className="truncate">{disciplineSession?.label}</span>
               </div>
               <button
+                type="button"
                 onClick={onLogoutClick}
-                title="Quitter la session discipline"
-                className="p-1 text-slate-400 hover:text-white rounded"
+                className="w-full flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-900/60 text-slate-300 hover:bg-red-950/60 hover:border-red-500/60 hover:text-red-300 font-medium transition-colors"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span>Se déconnecter</span>
               </button>
-            </div>
+            </>
           ) : (
             <div className="flex items-center gap-2 text-slate-400">
               <Lock className="w-4 h-4 shrink-0" />

@@ -1,9 +1,20 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import { Loader2 } from 'lucide-react';
 import { INITIAL_DISCIPLINES, INITIAL_MATIERES, CLASSES as INITIAL_CLASSES, MOCK_TEACHERS } from './constants';
-import { VentilationData, TeacherAssignment, Teacher, Discipline, Matiere, VentilationAllocation, Classe, TeacherAssignmentDetail, TrmdRemarks } from './types';
+import {
+  VentilationData,
+  TeacherAssignment,
+  Teacher,
+  Discipline,
+  Matiere,
+  VentilationAllocation,
+  Classe,
+  TeacherAssignmentDetail,
+  TrmdRemarks,
+} from './types';
 import Sidebar from './components/layout/Sidebar';
 import TopBar from './components/layout/TopBar';
+import ToastContainer, { ToastItem } from './components/ToastContainer';
 
 const VentilationPanel = lazy(() => import('./components/VentilationPanel'));
 const TrmdPanel = lazy(() => import('./components/TrmdPanel'));
@@ -19,6 +30,7 @@ import {
   updateBulkVentilation,
   updateTeacherAssignment,
   updateTeachersList,
+  updateStructureData,
   updateStructureBatch,
   updateTrmdRemark,
   updateDisciplineLock,
@@ -38,8 +50,8 @@ const TAB_STORAGE_KEY = 'dhg_active_tab';
 
 const App: React.FC = () => {
   // --- Auth State ---
-  const [user, setUser] = useState<User | null>(null); // Admin User
-  const [disciplineSession, setDisciplineSession] = useState<{ key: string; label: string } | null>(null); // Teacher Login
+  const [user, setUser] = useState<User | null>(null);
+  const [disciplineSession, setDisciplineSession] = useState<{ key: string; label: string } | null>(null);
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isDisciplineLoginModalOpen, setIsDisciplineLoginModalOpen] = useState(false);
@@ -67,27 +79,43 @@ const App: React.FC = () => {
   // UI State
   const [isStructureModalOpen, setIsStructureModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [saveFeedback, setSaveFeedback] = useState<{
     type: 'success' | 'info' | 'error';
     message: string;
   } | null>(null);
 
-  // Determine Access Rights
-  // Admin only if user exists AND is NOT anonymous
   const isAdmin = !!user && !user.isAnonymous;
   const isTeacher = !!disciplineSession;
-
-  // Read Only logic:
-  // - Admin: Never Read Only
-  // - Teacher: Read Only EVERYWHERE except in TeacherPanel for their specific discipline (handled in TeacherPanel)
-  // - Guest: Always Read Only
   const isGlobalReadOnly = !isAdmin;
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const showToast = useCallback(
+    (
+      message: string,
+      type: 'success' | 'info' | 'warning' | 'error' = 'success',
+      withPublishReminder = false
+    ) => {
+      const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const subMessage = withPublishReminder
+        ? 'Modification locale — cliquez sur « Enregistrer & Publier » pour la mettre en ligne.'
+        : undefined;
+      setToasts((prev) => [...prev.slice(-3), { id, message, subMessage, type }]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3600);
+    },
+    []
+  );
 
   // --- Auth Subscription ---
   useEffect(() => {
     const unsubscribe = subscribeToAuth((u) => {
       setUser(u);
-      // Only clear teacher session if a REAL admin logs in (not anonymous)
       if (u && !u.isAnonymous) {
         setDisciplineSession(null);
       }
@@ -128,8 +156,8 @@ const App: React.FC = () => {
         setMatieres(migratedMatieres);
 
         if (data.trmdRemarks) setTrmdRemarks(data.trmdRemarks);
+        setHasUnpublishedChanges(Boolean(data._dirty));
 
-        // --- Assignment Migration Logic ---
         if (data.assignments) {
           const migratedAssignments: TeacherAssignment = {};
           Object.keys(data.assignments).forEach((tId) => {
@@ -161,7 +189,6 @@ const App: React.FC = () => {
           setAssignments({});
         }
 
-        // Handle Legacy Teacher Data Migration if needed
         if (data.teachers) {
           const migratedTeachers = data.teachers.map((t: any) => {
             if (t.disciplines) return t;
@@ -186,7 +213,7 @@ const App: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
-  // --- Handlers (Now calling Atomic Updates) ---
+  // --- Handlers ---
 
   const handleVentilationUpdate = (
     classId: string,
@@ -208,14 +235,46 @@ const App: React.FC = () => {
       (newAlloc as any)[field] = hours;
     }
 
+    setHasUnpublishedChanges(true);
     updateVentilationCell(classId, matiereId, newAlloc);
   };
 
   const handleBulkVentilationUpdate = (
-    updates: { classId: string; matiereId: string; values: VentilationAllocation }[]
+    updates: { classId: string; matiereId: string; values: VentilationAllocation }[],
+    reason?: 'prefill_bo' | 'reset'
   ) => {
     if (!isAdmin) return;
+    setHasUnpublishedChanges(true);
     updateBulkVentilation(updates);
+    if (reason === 'prefill_bo') {
+      showToast('Heures B.O. appliquées au tableau', 'success', true);
+    } else if (reason === 'reset') {
+      showToast('Tableau DHG remis à zéro', 'info', true);
+    }
+  };
+
+  const handleUpdateOfficialHours = (
+    matiereId: string,
+    level: string,
+    hours: number | undefined
+  ) => {
+    if (!isAdmin) return;
+    const updatedMatieres = matieres.map((m) => {
+      if (m.id !== matiereId) return m;
+      const nextOfficialHours: Record<string, number> = { ...(m.officialHours || {}) };
+      if (hours === undefined) {
+        delete nextOfficialHours[level];
+      } else {
+        nextOfficialHours[level] = hours;
+      }
+      return {
+        ...m,
+        officialHours: nextOfficialHours,
+      };
+    });
+    setHasUnpublishedChanges(true);
+    updateStructureData('matieres', updatedMatieres);
+    showToast('Heures B.O. modifiées', 'success', true);
   };
 
   const handleAssignTeacher = (
@@ -226,11 +285,13 @@ const App: React.FC = () => {
     hours: number
   ) => {
     if (!isAdmin && !isTeacher) return;
+    setHasUnpublishedChanges(true);
     updateTeacherAssignment(teacherId, classId, matiereId, type, hours);
   };
 
   const handleUpdateTrmdRemark = (disciplineKey: string, remark: string) => {
     if (!isAdmin) return;
+    setHasUnpublishedChanges(true);
     updateTrmdRemark(disciplineKey, remark);
   };
 
@@ -239,19 +300,27 @@ const App: React.FC = () => {
   const handleAddTeacher = (newTeacher: Teacher) => {
     if (!isAdmin) return;
     const updatedTeachers = [...teachers, newTeacher];
+    setHasUnpublishedChanges(true);
     updateTeachersList(updatedTeachers);
+    showToast('Enseignant ajouté avec succès', 'success', true);
   };
 
   const handleUpdateTeacher = (id: string, updates: Partial<Teacher>) => {
     if (!isAdmin) return;
     const updatedTeachers = teachers.map((t) => (t.id === id ? { ...t, ...updates } : t));
+    setHasUnpublishedChanges(true);
     updateTeachersList(updatedTeachers);
+    showToast('Enseignant mis à jour', 'success', true);
   };
 
   const handleDeleteTeacher = (id: string) => {
     if (!isAdmin) return;
     const updatedTeachers = teachers.filter((t) => t.id !== id);
-    updateTeachersList(updatedTeachers);
+    const updatedAssignments = { ...assignments };
+    delete updatedAssignments[id];
+    setHasUnpublishedChanges(true);
+    saveGlobalState({ teachers: updatedTeachers, assignments: updatedAssignments });
+    showToast('Enseignant supprimé', 'info', true);
   };
 
   // --- Structure Management Handler (Admin Only) ---
@@ -263,21 +332,92 @@ const App: React.FC = () => {
   }) => {
     if (!isAdmin) return;
     const sortedMatieres = sortMatieresByDisciplines(structure.matieres, structure.disciplines);
-    updateStructureBatch({
-      disciplines: structure.disciplines,
-      matieres: sortedMatieres,
-      classes: structure.classes,
-    });
+
+    const remainingDiscKeys = new Set(structure.disciplines.map((d) => d.key));
+    const remainingMatIds = new Set(sortedMatieres.map((m) => m.id));
+    const remainingClassIds = new Set(structure.classes.map((c) => c.id));
+
+    const hasDeletedItems =
+      disciplines.some((d) => !remainingDiscKeys.has(d.key)) ||
+      matieres.some((m) => !remainingMatIds.has(m.id)) ||
+      classes.some((c) => !remainingClassIds.has(c.id));
+
+    setHasUnpublishedChanges(true);
+
+    if (hasDeletedItems) {
+      const cleanedVentilation: VentilationData = {};
+      Object.entries(ventilationData).forEach(([cId, cObj]) => {
+        if (!remainingClassIds.has(cId) || !cObj) return;
+        const filteredMats: Record<string, VentilationAllocation> = {};
+        Object.entries(cObj).forEach(([mId, alloc]) => {
+          if (remainingMatIds.has(mId)) {
+            filteredMats[mId] = alloc;
+          }
+        });
+        cleanedVentilation[cId] = filteredMats;
+      });
+
+      const cleanedAssignments: TeacherAssignment = {};
+      Object.entries(assignments).forEach(([tId, tObj]) => {
+        if (!tObj) return;
+        const nextT: Record<string, Record<string, TeacherAssignmentDetail>> = {};
+        Object.entries(tObj).forEach(([cId, cObj]) => {
+          if (!remainingClassIds.has(cId) || !cObj) return;
+          const nextC: Record<string, TeacherAssignmentDetail> = {};
+          Object.entries(cObj).forEach(([mId, detail]) => {
+            if (remainingMatIds.has(mId)) {
+              nextC[mId] = detail;
+            }
+          });
+          if (Object.keys(nextC).length > 0) {
+            nextT[cId] = nextC;
+          }
+        });
+        cleanedAssignments[tId] = nextT;
+      });
+
+      const cleanedRemarks: TrmdRemarks = {};
+      Object.entries(trmdRemarks).forEach(([dKey, val]) => {
+        if (remainingDiscKeys.has(dKey)) {
+          cleanedRemarks[dKey] = val;
+        }
+      });
+
+      const cleanedTeachers = teachers.map((t) => ({
+        ...t,
+        disciplines: t.disciplines.filter((td) => remainingDiscKeys.has(td.disciplineKey)),
+      }));
+
+      saveGlobalState({
+        disciplines: structure.disciplines,
+        matieres: sortedMatieres,
+        classes: structure.classes,
+        ventilationData: cleanedVentilation,
+        assignments: cleanedAssignments,
+        trmdRemarks: cleanedRemarks,
+        teachers: cleanedTeachers,
+      });
+    } else {
+      updateStructureBatch({
+        disciplines: structure.disciplines,
+        matieres: sortedMatieres,
+        classes: structure.classes,
+      });
+    }
+
+    showToast('Structure mise à jour', 'success', true);
     setSaveFeedback({
       type: 'info',
       message:
-        'Structure enregistrée et appliquée au tableau. Pensez à cliquer sur « Enregistrer & Publier » dans la barre latérale pour publier vos modifications en ligne.',
+        'Structure enregistrée et appliquée au tableau. Cliquez sur « Enregistrer & Publier » dans la barre latérale pour publier vos modifications en ligne.',
     });
   };
 
   const handleToggleDisciplineLock = (key: string, isLocked: boolean) => {
     if (!isAdmin) return;
+    setHasUnpublishedChanges(true);
     updateDisciplineLock(key, isLocked, disciplines);
+    showToast(isLocked ? 'Saisie discipline verrouillée' : 'Saisie discipline déverrouillée', 'info', true);
   };
 
   // --- Force Save (Admin Only - Backup/Init + GitHub/Vercel Sync) ---
@@ -298,14 +438,22 @@ const App: React.FC = () => {
     try {
       await saveGlobalState(state);
       const result = await saveAndDeployToGitHub(state);
+      if (result.savedToGitHub) {
+        setHasUnpublishedChanges(false);
+        showToast('Données enregistrées et publiées sur GitHub', 'success');
+      } else {
+        showToast(result.message, 'error');
+      }
       setSaveFeedback({
         type: result.savedToGitHub ? 'success' : 'error',
         message: result.message,
       });
     } catch (err: any) {
+      const errMsg = err?.message || "Erreur lors de l'enregistrement.";
+      showToast(errMsg, 'error');
       setSaveFeedback({
         type: 'error',
-        message: err?.message || "Erreur lors de l'enregistrement.",
+        message: errMsg,
       });
     } finally {
       setIsSaving(false);
@@ -351,6 +499,7 @@ const App: React.FC = () => {
             data={ventilationData}
             onUpdate={handleVentilationUpdate}
             onBulkUpdate={handleBulkVentilationUpdate}
+            onUpdateOfficialHours={handleUpdateOfficialHours}
             onOpenStructure={() => setIsStructureModalOpen(true)}
             isReadOnly={isGlobalReadOnly}
           />
@@ -425,12 +574,15 @@ const App: React.FC = () => {
 
   return (
     <div className="flex h-screen bg-slate-50 font-sans">
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         isOffline={isOffline}
         saveStatus={saveFeedback?.type || 'success'}
         isSaving={isSaving}
+        hasUnpublishedChanges={hasUnpublishedChanges}
         onSave={handleForceSave}
         user={user}
         disciplineSession={disciplineSession}
@@ -440,6 +592,7 @@ const App: React.FC = () => {
           logout();
           setDisciplineSession(null);
           setSaveFeedback(null);
+          showToast('Session déconnectée — mode lecture seule', 'info');
         }}
       />
 
@@ -494,6 +647,7 @@ const App: React.FC = () => {
             matieres={matieres}
             classes={classes}
             onSaveStructure={handleSaveStructure}
+            onNotify={(msg, type) => showToast(msg, type, true)}
           />
         )}
 

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Plus, Trash2, Edit2, Search, Check, X } from 'lucide-react';
 import { Discipline, Teacher, TeacherDisciplineAllocation } from '../types';
+import ConfirmModal from './ConfirmModal';
 
 interface TeacherListPanelProps {
   teachers: Teacher[];
@@ -22,6 +23,7 @@ const TeacherListPanel: React.FC<TeacherListPanelProps> = ({
   const [search, setSearch] = useState('');
   const [disciplineFilter, setDisciplineFilter] = useState('ALL');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [pendingDeleteTeacher, setPendingDeleteTeacher] = useState<Teacher | null>(null);
 
   const [newCivility, setNewCivility] = useState('M.');
   const [newLastName, setNewLastName] = useState('');
@@ -347,7 +349,7 @@ const TeacherListPanel: React.FC<TeacherListPanelProps> = ({
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => onDeleteTeacher(t.id)}
+                            onClick={() => setPendingDeleteTeacher(t)}
                             className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded"
                             title="Supprimer"
                           >
@@ -363,6 +365,26 @@ const TeacherListPanel: React.FC<TeacherListPanelProps> = ({
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(pendingDeleteTeacher)}
+        title="Confirmer la suppression"
+        message={
+          pendingDeleteTeacher
+            ? `Attention : supprimer ${pendingDeleteTeacher.civility} ${pendingDeleteTeacher.lastName} ${pendingDeleteTeacher.firstName} effacera également toutes les heures et répartitions associées. Voulez-vous vraiment continuer ?`
+            : ''
+        }
+        confirmLabel="Supprimer définitivement"
+        cancelLabel="Annuler"
+        variant="danger"
+        onCancel={() => setPendingDeleteTeacher(null)}
+        onConfirm={() => {
+          if (pendingDeleteTeacher) {
+            onDeleteTeacher(pendingDeleteTeacher.id);
+          }
+          setPendingDeleteTeacher(null);
+        }}
+      />
     </div>
   );
 };
