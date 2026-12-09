@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T15:35:01.040Z",
+  "updatedAt": "2026-12-09T16:13:02.701Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -160,7 +160,17 @@
         "2NDE": 3,
         "1ERE": 2.5,
         "TERM": 2
-      }
+      },
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
     },
     {
       "id": "llce_amc",
@@ -174,6 +184,36 @@
         "1ERE": 4,
         "TERM": 6
       }
+    },
+    {
+      "id": "ll_sia_1796829106836",
+      "label": "LL SIA",
+      "disciplineKey": "ANGLAIS",
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
+    },
+    {
+      "id": "elce_anglais_1796830000044",
+      "label": "ELCE ANGLAIS",
+      "disciplineKey": "ANGLAIS",
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
     },
     {
       "id": "espagnol",
@@ -197,6 +237,21 @@
       }
     },
     {
+      "id": "elce_espagnol_1796829983019",
+      "label": "ELCE ESPAGNOL",
+      "disciplineKey": "ESPAGNOL",
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
+    },
+    {
       "id": "hist_geo",
       "label": "HISTOIRE GEOGRAPHIE HORS SIA",
       "disciplineKey": "HISTOIRE_GEOGRAPHIE",
@@ -208,7 +263,17 @@
         "2NDE": 3,
         "1ERE": 3,
         "TERM": 3
-      }
+      },
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
     },
     {
       "id": "hggsp",
@@ -222,6 +287,21 @@
         "1ERE": 4,
         "TERM": 6
       }
+    },
+    {
+      "id": "hg_sia_1796830162713",
+      "label": "HG SIA",
+      "disciplineKey": "HISTOIRE_GEOGRAPHIE",
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
     },
     {
       "id": "maths",
@@ -297,6 +377,21 @@
       }
     },
     {
+      "id": "snt_1796829726952",
+      "label": "SNT",
+      "disciplineKey": "TECHNOLOGIE",
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
+    },
+    {
       "id": "spc",
       "label": "SC. PHYSIQUES & CHIMIE",
       "disciplineKey": "SPC",
@@ -308,7 +403,17 @@
         "2NDE": 3,
         "1ERE": 2,
         "TERM": 2
-      }
+      },
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
     },
     {
       "id": "spe_pc",
@@ -335,7 +440,17 @@
         "2NDE": 1.5,
         "1ERE": 2,
         "TERM": 2
-      }
+      },
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
     },
     {
       "id": "spe_svt",
@@ -396,7 +511,32 @@
         "2NDE": 2,
         "1ERE": 2,
         "TERM": 2
-      }
+      },
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
+    },
+    {
+      "id": "sss_1796830022138",
+      "label": "SSS",
+      "disciplineKey": "EPS",
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
     },
     {
       "id": "ses",
@@ -412,36 +552,6 @@
         "1ERE": 4,
         "TERM": 6
       }
-    },
-    {
-      "id": "ll_sia_1796829106836",
-      "label": "LL SIA",
-      "disciplineKey": "ANGLAIS"
-    },
-    {
-      "id": "snt_1796829726952",
-      "label": "SNT",
-      "disciplineKey": "TECHNOLOGIE"
-    },
-    {
-      "id": "elce_espagnol_1796829983019",
-      "label": "ELCE ESPAGNOL",
-      "disciplineKey": "ESPAGNOL"
-    },
-    {
-      "id": "elce_anglais_1796830000044",
-      "label": "ELCE ANGLAIS",
-      "disciplineKey": "ANGLAIS"
-    },
-    {
-      "id": "sss_1796830022138",
-      "label": "SSS",
-      "disciplineKey": "EPS"
-    },
-    {
-      "id": "hg_sia_1796830162713",
-      "label": "HG SIA",
-      "disciplineKey": "HISTOIRE_GEOGRAPHIE"
     }
   ],
   "classes": [
