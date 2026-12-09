@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T12:33:38.240Z",
+  "updatedAt": "2026-12-09T15:20:15.078Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -99,6 +99,13 @@
       "color": "bg-slate-200 border-slate-400",
       "apLabel": "AP",
       "apSplit": false
+    },
+    {
+      "key": "LL_SIA",
+      "label": "LL SIA",
+      "color": "bg-slate-100 border-slate-300",
+      "apLabel": "AP",
+      "apSplit": false
     }
   ],
   "matieres": [
@@ -184,7 +191,7 @@
     },
     {
       "id": "hist_geo",
-      "label": "HISTOIRE GEOGRAPHIE",
+      "label": "HISTOIRE GEOGRAPHIE HORS SIA",
       "disciplineKey": "HISTOIRE_GEOGRAPHIE",
       "officialHours": {
         "6EME": 3,
@@ -398,6 +405,11 @@
         "1ERE": 4,
         "TERM": 6
       }
+    },
+    {
+      "id": "ll_sia_1796829106836",
+      "label": "LL SIA",
+      "disciplineKey": "ANGLAIS"
     }
   ],
   "classes": [
