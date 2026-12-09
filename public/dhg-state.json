@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T15:20:15.078Z",
+  "updatedAt": "2026-12-09T15:28:42.466Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -103,6 +103,13 @@
     {
       "key": "LL_SIA",
       "label": "LL SIA",
+      "color": "bg-slate-100 border-slate-300",
+      "apLabel": "AP",
+      "apSplit": false
+    },
+    {
+      "key": "EMC",
+      "label": "EMC",
       "color": "bg-slate-100 border-slate-300",
       "apLabel": "AP",
       "apSplit": false
@@ -410,6 +417,11 @@
       "id": "ll_sia_1796829106836",
       "label": "LL SIA",
       "disciplineKey": "ANGLAIS"
+    },
+    {
+      "id": "snt_1796829726952",
+      "label": "SNT",
+      "disciplineKey": "TECHNOLOGIE"
     }
   ],
   "classes": [
