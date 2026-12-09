@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T16:13:02.701Z",
+  "updatedAt": "2026-12-09T16:16:00.060Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -136,6 +136,15 @@
         "2NDE": 4,
         "1ERE": 4
       }
+    },
+    {
+      "id": "test_1796832584667",
+      "label": "TEST",
+      "disciplineKey": "LETTRES_MODERNES",
+      "levels": [
+        "6EME",
+        "5EME"
+      ]
     },
     {
       "id": "philo",
