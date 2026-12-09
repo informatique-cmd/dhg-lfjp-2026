@@ -10,6 +10,10 @@ import {
   VentilationData,
 } from '../types';
 import { computeProfHours } from './exportUtils';
+import {
+  isMatiereAllowedForClass,
+  sortMatieresByDisciplines,
+} from '../utils/dhgHelpers';
 
 interface TeacherPanelProps {
   teachers: Teacher[];
@@ -58,8 +62,11 @@ const TeacherPanel: React.FC<TeacherPanelProps> = ({
     isReadOnly || (!isAdmin && (isLocked || (restrictedDisciplineKey && restrictedDisciplineKey !== activeDiscKey)));
 
   const discMatieres = useMemo(
-    () => matieres.filter((m) => m.disciplineKey === activeDiscKey),
-    [matieres, activeDiscKey]
+    () =>
+      sortMatieresByDisciplines(matieres, disciplines).filter(
+        (m) => m.disciplineKey === activeDiscKey
+      ),
+    [matieres, disciplines, activeDiscKey]
   );
 
   const discTeachers = useMemo(
@@ -235,9 +242,7 @@ const TeacherPanel: React.FC<TeacherPanelProps> = ({
           <tbody className="divide-y divide-slate-200">
             {classes.map((c) =>
               discMatieres.map((m) => {
-                const allowed =
-                  !m.levels || m.levels.length === 0 || m.levels.includes(c.level);
-                if (!allowed) return null;
+                if (!isMatiereAllowedForClass(m, c)) return null;
 
                 const needed = computeProfHours(ventilationData[c.id]?.[m.id], activeDiscipline);
                 const assigned = getClassMatiereAssigned(c.id, m.id);

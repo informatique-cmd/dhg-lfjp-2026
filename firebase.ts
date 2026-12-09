@@ -19,7 +19,7 @@ import {
   signInWithPopup,
   Auth,
 } from "firebase/auth";
-import { VentilationAllocation, Discipline, TeacherAssignmentDetail } from "./types";
+import { VentilationAllocation, Discipline, TeacherAssignmentDetail, Matiere, Classe } from "./types";
 import { INITIAL_DISCIPLINES, INITIAL_MATIERES, CLASSES, MOCK_TEACHERS } from "./constants";
 
 const firebaseConfig = {
@@ -57,6 +57,7 @@ export interface LocalUser {
   email: string | null;
   displayName: string | null;
   isAnonymous: boolean;
+  role?: string;
 }
 
 export type User = FirebaseUser | LocalUser;
@@ -68,12 +69,61 @@ export interface AdminAuthStatus {
   githubConfigured: boolean;
 }
 
-// --- In-memory Auth Session (never stored in localStorage/sessionStorage) ---
-let serverAdminToken: string | null = null;
-let memoryAuthUser: LocalUser | null = null;
-let firebaseAuthUser: FirebaseUser | null = null;
+interface StoredAuthSession {
+  email: string;
+  role: "proviseur";
+  connected: true;
+}
 
+const AUTH_SESSION_STORAGE_KEY = "dhg_auth_session";
 const LOCAL_STORAGE_DATA_KEY = "dhg_lfjp_2026_local_data";
+
+const loadStoredAuthSession = (): LocalUser | null => {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredAuthSession>;
+    if (parsed && parsed.connected === true && typeof parsed.email === "string" && parsed.email.trim()) {
+      return {
+        uid: "server-admin",
+        email: parsed.email.trim().toLowerCase(),
+        displayName: "Proviseur",
+        isAnonymous: false,
+        role: parsed.role || "proviseur",
+      };
+    }
+  } catch {
+    // ignore storage read errors
+  }
+  return null;
+};
+
+const saveStoredAuthSession = (email: string) => {
+  try {
+    const payload: StoredAuthSession = {
+      email: email.trim().toLowerCase(),
+      role: "proviseur",
+      connected: true,
+    };
+    localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage write errors
+  }
+};
+
+const clearStoredAuthSession = () => {
+  try {
+    localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+  } catch {
+    // ignore storage remove errors
+  }
+};
+
+// --- In-memory Auth Token (never stored in localStorage/sessionStorage) ---
+let serverAdminToken: string | null = null;
+let memoryAuthUser: LocalUser | null = loadStoredAuthSession();
+let firebaseAuthUser: FirebaseUser | null = null;
+let hasCheckedServerSession = false;
 
 const getInitialLocalData = () => ({
   disciplines: INITIAL_DISCIPLINES,
@@ -198,7 +248,7 @@ export const subscribeToData = (callback: (data: any) => void) => {
           const localTime = parseIsoTime(localDataCache?.updatedAt);
           const isLocalDirty = Boolean(localDataCache?._dirty);
 
-          if (!isLocalDirty || remoteTime >= localTime || localTime === 0) {
+          if (!isLocalDirty || remoteTime > localTime || localTime === 0) {
             localDataCache = {
               ...getInitialLocalData(),
               ...remoteData,
@@ -253,22 +303,20 @@ export const saveGlobalState = async (data: any) => {
 export const saveAndDeployToGitHub = async (
   data: any
 ): Promise<{ savedToGitHub: boolean; message: string }> => {
-  if (!serverAdminToken) {
-    return {
-      savedToGitHub: false,
-      message:
-        "Session admin serveur requise : impossible de pousser vers GitHub. Reconnectez-vous en tant que proviseur.",
-    };
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Requested-With": "XMLHttpRequest",
+  };
+  if (serverAdminToken) {
+    headers.Authorization = `Bearer ${serverAdminToken}`;
   }
 
   let res: Response;
   try {
     res = await fetch("/api/save-github", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${serverAdminToken}`,
-      },
+      credentials: "include",
+      headers,
       body: JSON.stringify(data),
     });
   } catch (err: any) {
@@ -453,6 +501,31 @@ export const updateStructureData = async (
   }
 };
 
+export const updateStructureBatch = async (structure: {
+  disciplines: Discipline[];
+  matieres: Matiere[];
+  classes: Classe[];
+}) => {
+  if (!isFirebaseConfigured || !docRef) {
+    persistLocalData({
+      ...localDataCache,
+      disciplines: structure.disciplines,
+      matieres: structure.matieres,
+      classes: structure.classes,
+    });
+    return;
+  }
+  try {
+    await updateDoc(docRef, structure);
+  } catch {
+    try {
+      await setDoc(docRef, structure, { merge: true });
+    } catch (e2: any) {
+      handleWriteError(e2, "updateStructureBatch");
+    }
+  }
+};
+
 export const updateDisciplineLock = async (
   disciplineKey: string,
   isLocked: boolean,
@@ -510,27 +583,38 @@ export const fetchAdminAuthStatus = async (): Promise<AdminAuthStatus> => {
 export const setupAdminAccount = async (email: string, password: string) => {
   const res = await fetch("/api/auth/setup", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Requested-With": "XMLHttpRequest",
+    },
     body: JSON.stringify({ email, password }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.token) {
     throw new Error(data?.error || `Impossible d'initialiser le compte (HTTP ${res.status}).`);
   }
+  const resolvedEmail = (data.email || email).trim().toLowerCase();
   serverAdminToken = data.token;
   memoryAuthUser = {
     uid: "server-admin",
-    email: data.email || email,
+    email: resolvedEmail,
     displayName: "Proviseur",
     isAnonymous: false,
+    role: "proviseur",
   };
+  saveStoredAuthSession(resolvedEmail);
   emitAuthChange();
 };
 
 export const login = async (email: string, pass: string) => {
   const res = await fetch("/api/auth/login", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Requested-With": "XMLHttpRequest",
+    },
     body: JSON.stringify({ email, password: pass }),
   });
 
@@ -539,13 +623,16 @@ export const login = async (email: string, pass: string) => {
 
   if (res.ok && isJson) {
     const data = await res.json();
+    const resolvedEmail = (data.email || email).trim().toLowerCase();
     serverAdminToken = data.token;
     memoryAuthUser = {
       uid: "server-admin",
-      email: data.email || email,
+      email: resolvedEmail,
       displayName: "Proviseur",
       isAnonymous: false,
+      role: "proviseur",
     };
+    saveStoredAuthSession(resolvedEmail);
     emitAuthChange();
     return;
   }
@@ -601,6 +688,16 @@ export const loginAnonymous = async () => {
 export const logout = async () => {
   serverAdminToken = null;
   memoryAuthUser = null;
+  clearStoredAuthSession();
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+  } catch {
+    // non-fatal if offline
+  }
   if (isFirebaseConfigured && auth && auth.currentUser) {
     await signOut(auth);
   }
@@ -609,7 +706,39 @@ export const logout = async () => {
 
 export const subscribeToAuth = (callback: (user: User | null) => void) => {
   authListeners.add(callback);
+
+  if (!memoryAuthUser) {
+    memoryAuthUser = loadStoredAuthSession();
+  }
   Promise.resolve().then(() => callback(getCurrentEffectiveUser()));
+
+  if (!hasCheckedServerSession) {
+    hasCheckedServerSession = true;
+    fetch("/api/auth/session", {
+      cache: "no-store",
+      credentials: "include",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((sessionData) => {
+        if (sessionData?.authenticated && typeof sessionData.email === "string") {
+          const email = sessionData.email.trim().toLowerCase();
+          if (!memoryAuthUser || memoryAuthUser.isAnonymous) {
+            memoryAuthUser = {
+              uid: "server-admin",
+              email,
+              displayName: "Proviseur",
+              isAnonymous: false,
+              role: "proviseur",
+            };
+          }
+          saveStoredAuthSession(email);
+          emitAuthChange();
+        }
+      })
+      .catch(() => {
+        // Never reset persisted UI session on transient network failure
+      });
+  }
 
   let unsubFirebase = () => {};
   if (isFirebaseConfigured && auth) {

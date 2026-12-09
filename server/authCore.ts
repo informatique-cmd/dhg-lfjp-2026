@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 
 const FALLBACK_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 const CONFIG_PASSWORD_SALT = crypto.randomBytes(16);
+export const ADMIN_SESSION_COOKIE_NAME = 'dhg_admin_session';
+const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 let claimedAdminHash: string | null = null;
 
@@ -48,11 +50,12 @@ const verifyConfiguredPassword = (password: string): boolean => {
 };
 
 export const issueAdminToken = (email: string): string => {
+  const now = Math.floor(Date.now() / 1000);
   const payload = {
     sub: email,
     role: 'admin',
-    iat: Math.floor(Date.now() / 1000),
-    exp: Math.floor(Date.now() / 1000) + 8 * 60 * 60,
+    iat: now,
+    exp: now + SESSION_MAX_AGE_SECONDS,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto
@@ -62,12 +65,11 @@ export const issueAdminToken = (email: string): string => {
   return `${payloadB64}.${sig}`;
 };
 
-export const verifyBearerToken = (
-  authHeader: string | undefined
+export const verifyTokenValue = (
+  token: string | undefined
 ): { email: string; role: string } | null => {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
-  const parts = token.split('.');
+  if (!token) return null;
+  const parts = token.trim().split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, sigB64] = parts;
   if (!payloadB64 || !sigB64) return null;
@@ -94,12 +96,112 @@ export const verifyBearerToken = (
   }
 };
 
+export const verifyBearerToken = (
+  authHeader: string | undefined
+): { email: string; role: string } | null => {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  return verifyTokenValue(authHeader.slice(7));
+};
+
+export const parseCookieValue = (cookieHeader: string | undefined, name: string): string | undefined => {
+  if (!cookieHeader) return undefined;
+  const pairs = cookieHeader.split(';');
+  for (const pair of pairs) {
+    const eqIdx = pair.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = pair.slice(0, eqIdx).trim();
+    if (key === name) {
+      const val = pair.slice(eqIdx + 1).trim();
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return undefined;
+};
+
+export const isHttpsRequest = (req: {
+  secure?: boolean;
+  headers?: Record<string, string | string[] | undefined>;
+}): boolean => {
+  const fwdProto = req.headers?.['x-forwarded-proto'];
+  const protoStr = Array.isArray(fwdProto) ? fwdProto[0] : fwdProto;
+  return Boolean(
+    req.secure ||
+      (typeof protoStr === 'string' && protoStr.split(',')[0].trim() === 'https') ||
+      process.env.VERCEL === '1' ||
+      process.env.NODE_ENV === 'production'
+  );
+};
+
+export const buildSessionCookie = (token: string, isSecure: boolean): string => {
+  const base = `${ADMIN_SESSION_COOKIE_NAME}=${encodeURIComponent(
+    token
+  )}; Path=/; HttpOnly; Max-Age=${SESSION_MAX_AGE_SECONDS}`;
+  return isSecure ? `${base}; Secure; SameSite=None; Partitioned` : `${base}; SameSite=Lax`;
+};
+
+export const buildClearedSessionCookie = (isSecure: boolean): string => {
+  const base = `${ADMIN_SESSION_COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0`;
+  return isSecure ? `${base}; Secure; SameSite=None; Partitioned` : `${base}; SameSite=Lax`;
+};
+
+export const isSameOriginOrCustomHeader = (req: {
+  headers?: Record<string, string | string[] | undefined>;
+}): boolean => {
+  const xRequestedWith = req.headers?.['x-requested-with'];
+  if (
+    (typeof xRequestedWith === 'string' && xRequestedWith.toLowerCase() === 'xmlhttprequest') ||
+    (Array.isArray(xRequestedWith) && xRequestedWith[0]?.toLowerCase() === 'xmlhttprequest')
+  ) {
+    return true;
+  }
+
+  const originHeader = req.headers?.origin;
+  const origin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  const hostHeader = req.headers?.['x-forwarded-host'] || req.headers?.host;
+  const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
+  if (origin && host) {
+    try {
+      const parsedOrigin = new URL(origin);
+      return parsedOrigin.host === host;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+};
+
+export const verifyAdminRequest = (
+  req: { headers?: Record<string, string | string[] | undefined> },
+  requireCsrfForCookie = true
+): { email: string; role: string } | null => {
+  const authHeader = req.headers?.authorization;
+  const bearerSession = verifyBearerToken(Array.isArray(authHeader) ? authHeader[0] : authHeader);
+  if (bearerSession) return bearerSession;
+
+  const cookieHeader = req.headers?.cookie;
+  const cookieStr = Array.isArray(cookieHeader) ? cookieHeader.join('; ') : cookieHeader;
+  const cookieToken = parseCookieValue(cookieStr, ADMIN_SESSION_COOKIE_NAME);
+  const cookieSession = verifyTokenValue(cookieToken);
+  if (!cookieSession) return null;
+
+  if (requireCsrfForCookie && !isSameOriginOrCustomHeader(req)) {
+    return null;
+  }
+  return cookieSession;
+};
+
 export const getAuthStatus = () => {
   return {
     configured: isAdminPasswordConfigured(),
     hasClaimedPassword: hasClaimedAdminPassword(),
     adminEmail: getAdminEmail(),
-    githubConfigured: Boolean(process.env.GITHUB_TOKEN && (process.env.GITHUB_REPO || 'informatique-cmd/dhg-lfjp-2026')),
+    githubConfigured: Boolean(
+      process.env.GITHUB_TOKEN && (process.env.GITHUB_REPO || 'informatique-cmd/dhg-lfjp-2026')
+    ),
   };
 };
 

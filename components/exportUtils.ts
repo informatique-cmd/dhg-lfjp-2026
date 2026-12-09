@@ -8,6 +8,10 @@ import {
   VentilationAllocation,
   VentilationData,
 } from '../types';
+import {
+  isMatiereAllowedForClass,
+  sortMatieresByDisciplines,
+} from '../utils/dhgHelpers';
 
 export const computeProfHours = (
   alloc: VentilationAllocation | undefined,
@@ -55,11 +59,13 @@ export const exportVentilation = (
 ) => {
   const header = ['Discipline', 'Matière', ...classes.map((c) => c.label), 'Total Prof (h)'];
   const rows: (string | number)[][] = [header];
+  const sortedMatieres = sortMatieresByDisciplines(matieres, disciplines);
 
-  matieres.forEach((m) => {
+  sortedMatieres.forEach((m) => {
     const disc = disciplines.find((d) => d.key === m.disciplineKey);
     let total = 0;
     const classVals = classes.map((c) => {
+      if (!isMatiereAllowedForClass(m, c)) return '—';
       const hours = computeProfHours(ventilationData[c.id]?.[m.id], disc);
       total += hours;
       return hours;
@@ -132,11 +138,13 @@ export const exportAssignments = (
     ['Enseignant', 'Classe', 'Discipline', 'Matière', 'Classe entière (h)', 'Dédoublé (h)', 'AP (h)', 'Total Prof (h)'],
   ];
 
+  const sortedMatieres = sortMatieresByDisciplines(matieres, disciplines);
+
   teachers.forEach((t) => {
     const tAssign = assignments[t.id] || {};
     classes.forEach((c) => {
       const cAssign = tAssign[c.id] || {};
-      matieres.forEach((m) => {
+      sortedMatieres.forEach((m) => {
         const detail = cAssign[m.id];
         if (!detail) return;
         const disc = disciplines.find((d) => d.key === m.disciplineKey);
@@ -173,9 +181,10 @@ export const exportTeams = (
   const rows: (string | number)[][] = [
     ['Classe', 'Discipline', 'Matière', 'Enseignant', 'Heures Prof (h)'],
   ];
+  const sortedMatieres = sortMatieresByDisciplines(matieres, disciplines);
 
   classes.forEach((c) => {
-    matieres.forEach((m) => {
+    sortedMatieres.forEach((m) => {
       const disc = disciplines.find((d) => d.key === m.disciplineKey);
       teachers.forEach((t) => {
         const detail = assignments[t.id]?.[c.id]?.[m.id];

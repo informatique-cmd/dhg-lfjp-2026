@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 
 const FALLBACK_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 const CONFIG_PASSWORD_SALT = crypto.randomBytes(16);
+const COOKIE_NAME = 'dhg_admin_session';
+const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 const getAdminEmail = (): string =>
   (process.env.ADMIN_EMAIL || 'proviseur@lfjpsaly.org').trim().toLowerCase();
@@ -18,11 +20,12 @@ const verifyConfiguredPassword = (password: string): boolean => {
 };
 
 const issueAdminToken = (email: string): string => {
+  const now = Math.floor(Date.now() / 1000);
   const payload = {
     sub: email,
     role: 'admin',
-    iat: Math.floor(Date.now() / 1000),
-    exp: Math.floor(Date.now() / 1000) + 8 * 60 * 60,
+    iat: now,
+    exp: now + SESSION_MAX_AGE_SECONDS,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto
@@ -30,6 +33,21 @@ const issueAdminToken = (email: string): string => {
     .update(payloadB64)
     .digest('base64url');
   return `${payloadB64}.${sig}`;
+};
+
+const buildSessionCookie = (token: string, req: any): string => {
+  const fwdProto = req?.headers?.['x-forwarded-proto'];
+  const protoStr = Array.isArray(fwdProto) ? fwdProto[0] : fwdProto;
+  const isSecure =
+    Boolean(req?.secure) ||
+    (typeof protoStr === 'string' && protoStr.split(',')[0].trim() === 'https') ||
+    process.env.VERCEL === '1' ||
+    process.env.NODE_ENV === 'production';
+
+  const base = `${COOKIE_NAME}=${encodeURIComponent(
+    token
+  )}; Path=/; HttpOnly; Max-Age=${SESSION_MAX_AGE_SECONDS}`;
+  return isSecure ? `${base}; Secure; SameSite=None; Partitioned` : `${base}; SameSite=Lax`;
 };
 
 export default function handler(req: any, res: any) {
@@ -62,8 +80,10 @@ export default function handler(req: any, res: any) {
     return;
   }
 
+  const token = issueAdminToken(email);
+  res.setHeader('Set-Cookie', buildSessionCookie(token, req));
   res.status(200).json({
-    token: issueAdminToken(email),
+    token,
     email,
   });
 }

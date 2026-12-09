@@ -1,5 +1,3 @@
-
-
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Loader2 } from 'lucide-react';
 import { INITIAL_DISCIPLINES, INITIAL_MATIERES, CLASSES as INITIAL_CLASSES, MOCK_TEACHERS } from './constants';
@@ -15,29 +13,33 @@ const PedagogicalTeamsPanel = lazy(() => import('./components/PedagogicalTeamsPa
 const StructureModal = lazy(() => import('./components/StructureModal'));
 const LoginModal = lazy(() => import('./components/LoginModal'));
 const DisciplineLoginModal = lazy(() => import('./components/DisciplineLoginModal'));
-import { 
-    subscribeToData, 
-    updateVentilationCell, 
-    updateBulkVentilation, 
-    updateTeacherAssignment, 
-    updateTeachersList,
-    updateStructureData,
-    updateTrmdRemark,
-    updateDisciplineLock,
-    saveGlobalState,
-    saveAndDeployToGitHub,
-    subscribeToAuth, 
-    logout,
-    User
+import {
+  subscribeToData,
+  updateVentilationCell,
+  updateBulkVentilation,
+  updateTeacherAssignment,
+  updateTeachersList,
+  updateStructureBatch,
+  updateTrmdRemark,
+  updateDisciplineLock,
+  saveGlobalState,
+  saveAndDeployToGitHub,
+  subscribeToAuth,
+  logout,
+  User,
 } from './firebase';
 import { exportVentilation, exportTrmd, exportTeachers, exportAssignments, exportTeams } from './components/exportUtils';
+import {
+  migrateMatieresNonDestructive,
+  sortMatieresByDisciplines,
+} from './utils/dhgHelpers';
 
 const TAB_STORAGE_KEY = 'dhg_active_tab';
 
 const App: React.FC = () => {
   // --- Auth State ---
   const [user, setUser] = useState<User | null>(null); // Admin User
-  const [disciplineSession, setDisciplineSession] = useState<{ key: string, label: string } | null>(null); // Teacher Login
+  const [disciplineSession, setDisciplineSession] = useState<{ key: string; label: string } | null>(null); // Teacher Login
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isDisciplineLoginModalOpen, setIsDisciplineLoginModalOpen] = useState(false);
@@ -49,17 +51,19 @@ const App: React.FC = () => {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
-  
+
   // Data State
   const [disciplines, setDisciplines] = useState<Discipline[]>(INITIAL_DISCIPLINES);
-  const [matieres, setMatieres] = useState<Matiere[]>(INITIAL_MATIERES);
+  const [matieres, setMatieres] = useState<Matiere[]>(() =>
+    sortMatieresByDisciplines(INITIAL_MATIERES, INITIAL_DISCIPLINES)
+  );
   const [classes, setClasses] = useState<Classe[]>(INITIAL_CLASSES);
-  
+
   const [ventilationData, setVentilationData] = useState<VentilationData>({});
   const [teachers, setTeachers] = useState<Teacher[]>(MOCK_TEACHERS);
   const [assignments, setAssignments] = useState<TeacherAssignment>({});
   const [trmdRemarks, setTrmdRemarks] = useState<TrmdRemarks>({});
-  
+
   // UI State
   const [isStructureModalOpen, setIsStructureModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -72,12 +76,12 @@ const App: React.FC = () => {
   // Admin only if user exists AND is NOT anonymous
   const isAdmin = !!user && !user.isAnonymous;
   const isTeacher = !!disciplineSession;
-  
+
   // Read Only logic:
   // - Admin: Never Read Only
   // - Teacher: Read Only EVERYWHERE except in TeacherPanel for their specific discipline (handled in TeacherPanel)
   // - Guest: Always Read Only
-  const isGlobalReadOnly = !isAdmin; 
+  const isGlobalReadOnly = !isAdmin;
 
   // --- Auth Subscription ---
   useEffect(() => {
@@ -85,7 +89,7 @@ const App: React.FC = () => {
       setUser(u);
       // Only clear teacher session if a REAL admin logs in (not anonymous)
       if (u && !u.isAnonymous) {
-          setDisciplineSession(null);
+        setDisciplineSession(null);
       }
     });
     return () => unsubscribe();
@@ -99,129 +103,135 @@ const App: React.FC = () => {
   // --- Real-time Data Subscription ---
   useEffect(() => {
     const unsubscribe = subscribeToData((data) => {
-        if (data) {
-            // Update local state whenever Firestore changes
-            if (data.disciplines) setDisciplines(data.disciplines);
-            
-            // Handle Matieres with Official Hours Sync
-            if (data.matieres) {
-                // Synchronisation forcée des heures officielles (B.O.) depuis les constantes
-                // Cela permet que la modification du code (constants.ts) prenne le pas sur la DB pour les heures B.O.
-                const syncedMatieres = data.matieres.map((m: Matiere) => {
-                    const ref = INITIAL_MATIERES.find(im => im.id === m.id);
-                    if (ref) {
-                        return { ...m, officialHours: ref.officialHours };
-                    }
-                    return m;
-                });
-                setMatieres(syncedMatieres);
-            } else {
-                setMatieres(INITIAL_MATIERES);
-            }
+      if (data) {
+        const nextDisciplines: Discipline[] = Array.isArray(data.disciplines)
+          ? data.disciplines
+          : INITIAL_DISCIPLINES;
+        const nextClasses: Classe[] = Array.isArray(data.classes) ? data.classes : INITIAL_CLASSES;
+        const nextVentilation: VentilationData =
+          data.ventilationData && typeof data.ventilationData === 'object' ? data.ventilationData : {};
 
-            if (data.classes) setClasses(data.classes);
-            if (data.ventilationData) setVentilationData(data.ventilationData);
-            if (data.trmdRemarks) setTrmdRemarks(data.trmdRemarks);
-            
-            // --- Assignment Migration Logic ---
-            // Convert old 'number' format to 'AssignmentDetail' format if necessary
-            if (data.assignments) {
-                const migratedAssignments: TeacherAssignment = {};
-                // We use a deep copy approach to sanitize data
-                Object.keys(data.assignments).forEach(tId => {
-                    migratedAssignments[tId] = {};
-                    const tData = data.assignments[tId];
-                    if (!tData) return;
+        setDisciplines(nextDisciplines);
+        setClasses(nextClasses);
+        setVentilationData(nextVentilation);
 
-                    Object.keys(tData).forEach(cId => {
-                        migratedAssignments[tId][cId] = {};
-                        const cData = tData[cId];
-                        if (!cData) return;
+        const rawMatieres: Matiere[] = Array.isArray(data.matieres)
+          ? data.matieres
+          : INITIAL_MATIERES;
+        const migratedMatieres = migrateMatieresNonDestructive(
+          rawMatieres,
+          nextDisciplines,
+          nextClasses,
+          nextVentilation,
+          INITIAL_MATIERES
+        );
+        setMatieres(migratedMatieres);
 
-                        Object.keys(cData).forEach(mId => {
-                            const val = cData[mId];
-                            if (typeof val === 'number') {
-                                // Legacy format: assume it's WHOLE hours or undefined distribution
-                                // For safety, put it in WHOLE, user can redistribute.
-                                migratedAssignments[tId][cId][mId] = { whole: val, split: 0, ap: 0 };
-                            } else if (typeof val === 'object') {
-                                // Correct format
-                                migratedAssignments[tId][cId][mId] = { 
-                                    whole: val.whole || 0,
-                                    split: val.split || 0,
-                                    ap: val.ap || 0
-                                };
-                            }
-                        });
-                    });
-                });
-                setAssignments(migratedAssignments);
-            } else {
-                setAssignments({});
-            }
-            
-            // Handle Legacy Teacher Data Migration if needed
-            if (data.teachers) {
-                const migratedTeachers = data.teachers.map((t: any) => {
-                    if (t.disciplines) return t;
-                    return {
-                        ...t,
-                        disciplines: t.disciplineKey ? [{ disciplineKey: t.disciplineKey, postHours: t.contractHours }] : []
-                    };
-                });
-                setTeachers(migratedTeachers);
-            } else {
-                setTeachers(MOCK_TEACHERS);
-            }
-            setIsOffline(false);
+        if (data.trmdRemarks) setTrmdRemarks(data.trmdRemarks);
+
+        // --- Assignment Migration Logic ---
+        if (data.assignments) {
+          const migratedAssignments: TeacherAssignment = {};
+          Object.keys(data.assignments).forEach((tId) => {
+            migratedAssignments[tId] = {};
+            const tData = data.assignments[tId];
+            if (!tData) return;
+
+            Object.keys(tData).forEach((cId) => {
+              migratedAssignments[tId][cId] = {};
+              const cData = tData[cId];
+              if (!cData) return;
+
+              Object.keys(cData).forEach((mId) => {
+                const val = cData[mId];
+                if (typeof val === 'number') {
+                  migratedAssignments[tId][cId][mId] = { whole: val, split: 0, ap: 0 };
+                } else if (typeof val === 'object') {
+                  migratedAssignments[tId][cId][mId] = {
+                    whole: val.whole || 0,
+                    split: val.split || 0,
+                    ap: val.ap || 0,
+                  };
+                }
+              });
+            });
+          });
+          setAssignments(migratedAssignments);
         } else {
-             // No document found - Initialize with defaults if needed, or wait for admin to create
-             console.log("Waiting for data initialization...");
+          setAssignments({});
         }
-        setIsLoading(false);
+
+        // Handle Legacy Teacher Data Migration if needed
+        if (data.teachers) {
+          const migratedTeachers = data.teachers.map((t: any) => {
+            if (t.disciplines) return t;
+            return {
+              ...t,
+              disciplines: t.disciplineKey
+                ? [{ disciplineKey: t.disciplineKey, postHours: t.contractHours }]
+                : [],
+            };
+          });
+          setTeachers(migratedTeachers);
+        } else {
+          setTeachers(MOCK_TEACHERS);
+        }
+        setIsOffline(false);
+      } else {
+        console.log('Waiting for data initialization...');
+      }
+      setIsLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
 
-
   // --- Handlers (Now calling Atomic Updates) ---
 
-  const handleVentilationUpdate = (classId: string, matiereId: string, field: keyof VentilationAllocation, hours: number | undefined) => {
-    // Only Admin can update ventilation
+  const handleVentilationUpdate = (
+    classId: string,
+    matiereId: string,
+    field: keyof VentilationAllocation,
+    hours: number | undefined
+  ) => {
     if (!isAdmin) return;
 
-    // Optimistic Update (optional, but let's rely on Snapshot for simplicity and consistency first)
-    // We construct the new allocation object
-    const currentAlloc: VentilationAllocation = ventilationData[classId]?.[matiereId] || { whole: 0, split: 0, ap: 0 };
+    const currentAlloc: VentilationAllocation = ventilationData[classId]?.[matiereId] || {
+      whole: 0,
+      split: 0,
+      ap: 0,
+    };
     const newAlloc = { ...currentAlloc };
     if (hours === undefined) {
-        delete (newAlloc as any)[field];
+      delete (newAlloc as any)[field];
     } else {
-        (newAlloc as any)[field] = hours;
+      (newAlloc as any)[field] = hours;
     }
-    
-    // Fire and forget
+
     updateVentilationCell(classId, matiereId, newAlloc);
   };
 
-  const handleBulkVentilationUpdate = (updates: { classId: string; matiereId: string; values: VentilationAllocation }[]) => {
+  const handleBulkVentilationUpdate = (
+    updates: { classId: string; matiereId: string; values: VentilationAllocation }[]
+  ) => {
     if (!isAdmin) return;
     updateBulkVentilation(updates);
   };
 
-  const handleAssignTeacher = (teacherId: string, classId: string, matiereId: string, type: keyof TeacherAssignmentDetail, hours: number) => {
-    // Admin OR Teacher (for their discipline) can assign
+  const handleAssignTeacher = (
+    teacherId: string,
+    classId: string,
+    matiereId: string,
+    type: keyof TeacherAssignmentDetail,
+    hours: number
+  ) => {
     if (!isAdmin && !isTeacher) return;
-    
-    // Safety check for Teacher mode is done in TeacherPanel UI, 
-    // but Firestore Rules should also enforce this eventually.
     updateTeacherAssignment(teacherId, classId, matiereId, type, hours);
   };
-  
+
   const handleUpdateTrmdRemark = (disciplineKey: string, remark: string) => {
-      if (!isAdmin) return;
-      updateTrmdRemark(disciplineKey, remark);
+    if (!isAdmin) return;
+    updateTrmdRemark(disciplineKey, remark);
   };
 
   // --- Teacher CRUD Handlers ---
@@ -234,74 +244,35 @@ const App: React.FC = () => {
 
   const handleUpdateTeacher = (id: string, updates: Partial<Teacher>) => {
     if (!isAdmin) return;
-    const updatedTeachers = teachers.map(t => t.id === id ? { ...t, ...updates } : t);
+    const updatedTeachers = teachers.map((t) => (t.id === id ? { ...t, ...updates } : t));
     updateTeachersList(updatedTeachers);
   };
 
   const handleDeleteTeacher = (id: string) => {
     if (!isAdmin) return;
-    const updatedTeachers = teachers.filter(t => t.id !== id);
+    const updatedTeachers = teachers.filter((t) => t.id !== id);
     updateTeachersList(updatedTeachers);
-    // Note: We leave orphan assignments for now, or we could clean them up.
   };
 
-  // --- Structure Management Handlers (Admin Only) ---
+  // --- Structure Management Handler (Admin Only) ---
 
-  const handleUpdateDiscipline = (key: string, updates: Partial<Discipline>) => {
+  const handleSaveStructure = (structure: {
+    disciplines: Discipline[];
+    matieres: Matiere[];
+    classes: Classe[];
+  }) => {
     if (!isAdmin) return;
-    const updated = disciplines.map(d => d.key === key ? { ...d, ...updates } : d);
-    updateStructureData('disciplines', updated);
-  };
-
-  const handleAddDiscipline = (discipline: Discipline) => {
-    if (!isAdmin) return;
-    const updated = [...disciplines, discipline];
-    updateStructureData('disciplines', updated);
-  };
-
-  const handleRemoveDiscipline = (key: string) => {
-    if (!isAdmin) return;
-    const updated = disciplines.filter(d => d.key !== key);
-    updateStructureData('disciplines', updated);
-    // Also remove matieres
-    const updatedMatieres = matieres.filter(m => m.disciplineKey !== key);
-    updateStructureData('matieres', updatedMatieres);
-  };
-
-  const handleUpdateMatiere = (id: string, updates: Partial<Matiere>) => {
-    if (!isAdmin) return;
-    const updated = matieres.map(m => m.id === id ? { ...m, ...updates } : m);
-    updateStructureData('matieres', updated);
-  };
-
-  const handleAddMatiere = (matiere: Matiere) => {
-    if (!isAdmin) return;
-    const updated = [...matieres, matiere];
-    updateStructureData('matieres', updated);
-  };
-
-  const handleRemoveMatiere = (id: string) => {
-    if (!isAdmin) return;
-    const updated = matieres.filter(m => m.id !== id);
-    updateStructureData('matieres', updated);
-  };
-
-  const handleAddClass = (newClass: Classe) => {
-    if (!isAdmin) return;
-    const updated = [...classes, newClass];
-    updateStructureData('classes', updated);
-  };
-
-  const handleUpdateClass = (id: string, updates: Partial<Classe>) => {
-    if (!isAdmin) return;
-    const updated = classes.map(c => c.id === id ? { ...c, ...updates } : c);
-    updateStructureData('classes', updated);
-  };
-
-  const handleRemoveClass = (id: string) => {
-    if (!isAdmin) return;
-    const updated = classes.filter(c => c.id !== id);
-    updateStructureData('classes', updated);
+    const sortedMatieres = sortMatieresByDisciplines(structure.matieres, structure.disciplines);
+    updateStructureBatch({
+      disciplines: structure.disciplines,
+      matieres: sortedMatieres,
+      classes: structure.classes,
+    });
+    setSaveFeedback({
+      type: 'info',
+      message:
+        'Structure enregistrée et appliquée au tableau. Pensez à cliquer sur « Enregistrer & Publier » dans la barre latérale pour publier vos modifications en ligne.',
+    });
   };
 
   const handleToggleDisciplineLock = (key: string, isLocked: boolean) => {
@@ -314,7 +285,16 @@ const App: React.FC = () => {
     if (!isAdmin || isSaving) return;
     setIsSaving(true);
     setSaveFeedback(null);
-    const state = { disciplines, matieres, classes, ventilationData, teachers, assignments, trmdRemarks };
+    const sortedMatieres = sortMatieresByDisciplines(matieres, disciplines);
+    const state = {
+      disciplines,
+      matieres: sortedMatieres,
+      classes,
+      ventilationData,
+      teachers,
+      assignments,
+      trmdRemarks,
+    };
     try {
       await saveGlobalState(state);
       const result = await saveAndDeployToGitHub(state);
@@ -333,28 +313,28 @@ const App: React.FC = () => {
   };
 
   const handleTeacherLogin = (discipline: Discipline) => {
-      setDisciplineSession({ key: discipline.key, label: discipline.label });
-      setActiveTab('teachers'); // Redirect to assignment panel
+    setDisciplineSession({ key: discipline.key, label: discipline.label });
+    setActiveTab('teachers');
   };
 
   // --- Export Handler ---
   const handleExport = () => {
     switch (activeTab) {
-        case 'ventilation':
-            exportVentilation(classes, matieres, disciplines, ventilationData);
-            break;
-        case 'trmd':
-            exportTrmd(disciplines, matieres, classes, ventilationData, teachers, trmdRemarks);
-            break;
-        case 'teacher_list':
-            exportTeachers(teachers, disciplines);
-            break;
-        case 'teachers':
-            exportAssignments(teachers, assignments, classes, matieres, disciplines);
-            break;
-        case 'teams':
-            exportTeams(classes, matieres, disciplines, teachers, assignments);
-            break;
+      case 'ventilation':
+        exportVentilation(classes, matieres, disciplines, ventilationData);
+        break;
+      case 'trmd':
+        exportTrmd(disciplines, matieres, classes, ventilationData, teachers, trmdRemarks);
+        break;
+      case 'teacher_list':
+        exportTeachers(teachers, disciplines);
+        break;
+      case 'teachers':
+        exportAssignments(teachers, assignments, classes, matieres, disciplines);
+        break;
+      case 'teams':
+        exportTeams(classes, matieres, disciplines, teachers, assignments);
+        break;
     }
   };
 
@@ -364,7 +344,7 @@ const App: React.FC = () => {
     switch (activeTab) {
       case 'ventilation':
         return (
-          <VentilationPanel 
+          <VentilationPanel
             classes={classes}
             disciplines={disciplines}
             matieres={matieres}
@@ -377,7 +357,7 @@ const App: React.FC = () => {
         );
       case 'trmd':
         return (
-          <TrmdPanel 
+          <TrmdPanel
             disciplines={disciplines}
             matieres={matieres}
             ventilationData={ventilationData}
@@ -391,17 +371,17 @@ const App: React.FC = () => {
       case 'teacher_list':
         return (
           <TeacherListPanel
-             teachers={teachers}
-             disciplines={disciplines}
-             onAddTeacher={handleAddTeacher}
-             onUpdateTeacher={handleUpdateTeacher}
-             onDeleteTeacher={handleDeleteTeacher}
-             isReadOnly={isGlobalReadOnly}
+            teachers={teachers}
+            disciplines={disciplines}
+            onAddTeacher={handleAddTeacher}
+            onUpdateTeacher={handleUpdateTeacher}
+            onDeleteTeacher={handleDeleteTeacher}
+            isReadOnly={isGlobalReadOnly}
           />
         );
       case 'teachers':
         return (
-          <TeacherPanel 
+          <TeacherPanel
             teachers={teachers}
             disciplines={disciplines}
             matieres={matieres}
@@ -412,8 +392,6 @@ const App: React.FC = () => {
             onAddTeacher={handleAddTeacher}
             onToggleLock={handleToggleDisciplineLock}
             isAdmin={isAdmin}
-            // Teacher Panel is Read Only IF (User is Guest) OR (User is Teacher AND Discipline mismatch - handled inside)
-            // Actually, we pass isReadOnly as false for teachers, but pass restrictedDisciplineKey
             isReadOnly={!isAdmin && !isTeacher}
             restrictedDisciplineKey={disciplineSession?.key}
           />
@@ -447,7 +425,7 @@ const App: React.FC = () => {
 
   return (
     <div className="flex h-screen bg-slate-50 font-sans">
-      <Sidebar 
+      <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         isOffline={isOffline}
@@ -459,9 +437,9 @@ const App: React.FC = () => {
         onLoginClick={() => setIsLoginModalOpen(true)}
         onDisciplineLoginClick={() => setIsDisciplineLoginModalOpen(true)}
         onLogoutClick={() => {
-            logout();
-            setDisciplineSession(null);
-            setSaveFeedback(null);
+          logout();
+          setDisciplineSession(null);
+          setSaveFeedback(null);
         }}
       />
 
@@ -509,26 +487,18 @@ const App: React.FC = () => {
       {/* Modals */}
       <Suspense fallback={null}>
         {isStructureModalOpen && (
-          <StructureModal 
+          <StructureModal
             isOpen={isStructureModalOpen}
             onClose={() => setIsStructureModalOpen(false)}
             disciplines={disciplines}
             matieres={matieres}
             classes={classes}
-            onUpdateDiscipline={handleUpdateDiscipline}
-            onAddDiscipline={handleAddDiscipline}
-            onRemoveDiscipline={handleRemoveDiscipline}
-            onUpdateMatiere={handleUpdateMatiere}
-            onAddMatiere={handleAddMatiere}
-            onRemoveMatiere={handleRemoveMatiere}
-            onAddClass={handleAddClass}
-            onUpdateClass={handleUpdateClass}
-            onRemoveClass={handleRemoveClass}
+            onSaveStructure={handleSaveStructure}
           />
         )}
-        
+
         {isLoginModalOpen && (
-          <LoginModal 
+          <LoginModal
             isOpen={isLoginModalOpen}
             onClose={() => setIsLoginModalOpen(false)}
           />

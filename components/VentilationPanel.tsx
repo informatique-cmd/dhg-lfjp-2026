@@ -8,6 +8,10 @@ import {
   VentilationData,
 } from '../types';
 import { computeProfHours } from './exportUtils';
+import {
+  isMatiereAllowedForClass,
+  sortMatieresByDisciplines,
+} from '../utils/dhgHelpers';
 
 interface VentilationPanelProps {
   classes: Classe[];
@@ -55,8 +59,13 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
     [classes, selectedLevel]
   );
 
+  const sortedMatieres = useMemo(
+    () => sortMatieresByDisciplines(matieres, disciplines),
+    [matieres, disciplines]
+  );
+
   const visibleMatieres = useMemo(() => {
-    return matieres.filter((m) => {
+    return sortedMatieres.filter((m) => {
       if (selectedDiscipline !== 'ALL' && m.disciplineKey !== selectedDiscipline) {
         return false;
       }
@@ -68,20 +77,21 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
       }
       return true;
     });
-  }, [matieres, selectedDiscipline, searchTerm]);
+  }, [sortedMatieres, selectedDiscipline, searchTerm]);
 
   const classTotals = useMemo(() => {
     const totals: Record<string, number> = {};
     classes.forEach((c) => {
       let sum = 0;
-      matieres.forEach((m) => {
+      sortedMatieres.forEach((m) => {
+        if (!isMatiereAllowedForClass(m, c)) return;
         const disc = disciplines.find((d) => d.key === m.disciplineKey);
         sum += computeProfHours(data[c.id]?.[m.id], disc);
       });
       totals[c.id] = sum;
     });
     return totals;
-  }, [classes, matieres, disciplines, data]);
+  }, [classes, sortedMatieres, disciplines, data]);
 
   const grandTotal = useMemo(
     () => Object.values(classTotals).reduce((a, b) => a + b, 0),
@@ -92,9 +102,8 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
     if (isReadOnly) return;
     const updates: { classId: string; matiereId: string; values: VentilationAllocation }[] = [];
     classes.forEach((c) => {
-      matieres.forEach((m) => {
-        const allowed = !m.levels || m.levels.length === 0 || m.levels.includes(c.level);
-        if (!allowed) return;
+      sortedMatieres.forEach((m) => {
+        if (!isMatiereAllowedForClass(m, c)) return;
         const official = m.officialHours?.[c.level];
         if (typeof official === 'number' && official > 0) {
           const existing = data[c.id]?.[m.id];
@@ -153,7 +162,7 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
     });
 
     classes.forEach((c) => {
-      matieres.forEach((m) => {
+      sortedMatieres.forEach((m) => {
         const key = `${c.id}::${m.id}`;
         if (seen.has(key)) return;
         const existing = data[c.id]?.[m.id];
@@ -278,6 +287,7 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
               const disc = disciplines.find((d) => d.key === m.disciplineKey);
               let rowTotal = 0;
               visibleClasses.forEach((c) => {
+                if (!isMatiereAllowedForClass(m, c)) return;
                 rowTotal += computeProfHours(data[c.id]?.[m.id], disc);
               });
 
@@ -294,13 +304,13 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
                     </div>
                   </td>
                   {visibleClasses.map((c) => {
-                    const allowed =
-                      !m.levels || m.levels.length === 0 || m.levels.includes(c.level);
+                    const allowed = isMatiereAllowedForClass(m, c);
                     if (!allowed) {
                       return (
                         <td
                           key={c.id}
-                          className="px-2 py-2 border-r border-slate-200 bg-slate-100/70 text-center text-slate-300"
+                          className="px-2 py-2 border-r border-slate-200 bg-slate-100/70 text-center text-slate-300 select-none"
+                          title="Niveau non concerné pour cette matière"
                         >
                           —
                         </td>

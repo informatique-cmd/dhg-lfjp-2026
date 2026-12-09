@@ -1,18 +1,18 @@
 import crypto from 'node:crypto';
 
 const FALLBACK_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
+const COOKIE_NAME = 'dhg_admin_session';
 const REPO_PATTERN = /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/;
 const BRANCH_PATTERN = /^[a-zA-Z0-9._/-]+$/;
 
 const getSessionSecret = (): string =>
   process.env.SESSION_SECRET || FALLBACK_SESSION_SECRET;
 
-const verifyBearerToken = (
-  authHeader: string | undefined
+const verifyTokenValue = (
+  token: string | undefined
 ): { email: string; role: string } | null => {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
-  const parts = token.split('.');
+  if (!token) return null;
+  const parts = token.trim().split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, sigB64] = parts;
   if (!payloadB64 || !sigB64) return null;
@@ -39,6 +39,68 @@ const verifyBearerToken = (
   }
 };
 
+const parseCookieValue = (cookieHeader: string | undefined, name: string): string | undefined => {
+  if (!cookieHeader) return undefined;
+  const pairs = cookieHeader.split(';');
+  for (const pair of pairs) {
+    const eqIdx = pair.indexOf('=');
+    if (eqIdx === -1) continue;
+    if (pair.slice(0, eqIdx).trim() === name) {
+      const val = pair.slice(eqIdx + 1).trim();
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return undefined;
+};
+
+const isSameOriginOrCustomHeader = (req: any): boolean => {
+  const xRequestedWith = req?.headers?.['x-requested-with'];
+  if (
+    (typeof xRequestedWith === 'string' && xRequestedWith.toLowerCase() === 'xmlhttprequest') ||
+    (Array.isArray(xRequestedWith) && xRequestedWith[0]?.toLowerCase() === 'xmlhttprequest')
+  ) {
+    return true;
+  }
+  const originHeader = req?.headers?.origin;
+  const origin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  const hostHeader = req?.headers?.['x-forwarded-host'] || req?.headers?.host;
+  const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
+  if (origin && host) {
+    try {
+      return new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+};
+
+const verifyAdminRequest = (req: any): { email: string; role: string } | null => {
+  const authHeader = req?.headers?.authorization;
+  const bearerToken =
+    typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+      ? authHeader.slice(7)
+      : undefined;
+  const bearerSession = verifyTokenValue(bearerToken);
+  if (bearerSession) return bearerSession;
+
+  const cookieHeader = Array.isArray(req?.headers?.cookie)
+    ? req.headers.cookie.join('; ')
+    : req?.headers?.cookie;
+  const cookieToken = parseCookieValue(cookieHeader, COOKIE_NAME);
+  const cookieSession = verifyTokenValue(cookieToken);
+  if (!cookieSession) return null;
+
+  if (!isSameOriginOrCustomHeader(req)) {
+    return null;
+  }
+  return cookieSession;
+};
+
 const isValidDhgStatePayload = (body: unknown): boolean => {
   if (!body || typeof body !== 'object') return false;
   const obj = body as Record<string, unknown>;
@@ -62,11 +124,11 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const session = verifyBearerToken(req.headers?.authorization);
+  const session = verifyAdminRequest(req);
   if (!session) {
     res.status(401).json({
       error:
-        'Session administrateur invalide ou expirée. Vérifiez que SESSION_SECRET est bien configuré sur Vercel.',
+        'Session administrateur invalide ou expirée. Reconnectez-vous en tant que proviseur et vérifiez que SESSION_SECRET est bien configuré sur Vercel.',
     });
     return;
   }
@@ -90,19 +152,19 @@ export default async function handler(req: any, res: any) {
   const branch = (process.env.GITHUB_BRANCH || 'main').trim();
 
   if (!token) {
-    res.status(200).json({
-      ok: true,
+    res.status(500).json({
+      ok: false,
       savedToGitHub: false,
       reason: 'unconfigured',
       message:
-        'Sauvegardé localement. Ajoutez GITHUB_TOKEN dans les variables serveur pour activer le push automatique vers GitHub et le redéploiement Vercel.',
+        'GITHUB_TOKEN est manquant dans les variables serveur Vercel : impossible de publier sur GitHub.',
     });
     return;
   }
 
   if (!REPO_PATTERN.test(repo) || !BRANCH_PATTERN.test(branch) || branch.includes('..')) {
-    res.status(200).json({
-      ok: true,
+    res.status(400).json({
+      ok: false,
       savedToGitHub: false,
       reason: 'error',
       message: 'Configuration GITHUB_REPO ou GITHUB_BRANCH invalide.',

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Classe, Discipline, Matiere, Teacher, TeacherAssignment } from '../types';
+import { sortMatieresByDisciplines } from '../utils/dhgHelpers';
 
 interface PedagogicalTeamsPanelProps {
   classes: Classe[];
@@ -29,6 +30,11 @@ const PedagogicalTeamsPanel: React.FC<PedagogicalTeamsPanelProps> = ({
         ? classes
         : classes.filter((c) => c.level === selectedLevel),
     [classes, selectedLevel]
+  );
+
+  const sortedMatieres = useMemo(
+    () => sortMatieresByDisciplines(matieres, disciplines),
+    [matieres, disciplines]
   );
 
   return (
@@ -63,7 +69,7 @@ const PedagogicalTeamsPanel: React.FC<PedagogicalTeamsPanelProps> = ({
             hours: number;
           }[] = [];
 
-          matieres.forEach((m) => {
+          sortedMatieres.forEach((m) => {
             const disc = disciplines.find((d) => d.key === m.disciplineKey);
             const mult = disc?.apSplit ? 2 : 1;
             teachers.forEach((t) => {

@@ -3,12 +3,16 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   authenticateAdmin,
+  buildClearedSessionCookie,
+  buildSessionCookie,
   commitDhgStateToGitHub,
   fetchDhgStateFromGitHub,
   getAuthStatus,
+  isHttpsRequest,
+  isSameOriginOrCustomHeader,
   isValidDhgStatePayload,
   setupFirstAdminPassword,
-  verifyBearerToken,
+  verifyAdminRequest,
 } from './server/authCore.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -17,10 +21,25 @@ const isProd = process.env.NODE_ENV === 'production';
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '5mb' }));
 
   app.get('/api/auth/status', (_req, res) => {
     res.json(getAuthStatus());
+  });
+
+  app.get('/api/auth/session', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const session = verifyAdminRequest(req, false);
+    if (!session) {
+      res.json({ authenticated: false });
+      return;
+    }
+    res.json({
+      authenticated: true,
+      email: session.email,
+      role: 'proviseur',
+    });
   });
 
   app.post('/api/auth/setup', (req, res) => {
@@ -31,6 +50,7 @@ async function startServer() {
       res.status(result.status).json({ error: result.error });
       return;
     }
+    res.setHeader('Set-Cookie', buildSessionCookie(result.token, isHttpsRequest(req)));
     res.json({ token: result.token, email: result.email });
   });
 
@@ -42,7 +62,17 @@ async function startServer() {
       res.status(result.status).json({ error: result.error });
       return;
     }
+    res.setHeader('Set-Cookie', buildSessionCookie(result.token, isHttpsRequest(req)));
     res.json({ token: result.token, email: result.email });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    if (!isSameOriginOrCustomHeader(req)) {
+      res.status(403).json({ error: 'Requête non autorisée.' });
+      return;
+    }
+    res.setHeader('Set-Cookie', buildClearedSessionCookie(isHttpsRequest(req)));
+    res.json({ ok: true });
   });
 
   app.get('/api/dhg-state', async (_req, res) => {
@@ -80,9 +110,12 @@ async function startServer() {
   });
 
   app.post('/api/save-github', async (req, res) => {
-    const session = verifyBearerToken(req.headers.authorization);
+    const session = verifyAdminRequest(req, true);
     if (!session) {
-      res.status(401).json({ error: 'Authentification administrateur requise.' });
+      res.status(401).json({
+        error:
+          'Session administrateur expirée ou invalide. Reconnectez-vous en tant que proviseur puis réessayez.',
+      });
       return;
     }
 
@@ -112,6 +145,10 @@ async function startServer() {
     }
 
     const gitHubResult = await commitDhgStateToGitHub(req.body, updatedAt);
+    if (!gitHubResult.savedToGitHub && 'reason' in gitHubResult && gitHubResult.reason === 'error') {
+      res.status(502).json({ ok: false, ...gitHubResult });
+      return;
+    }
     res.json({ ok: true, ...gitHubResult });
   });
 
