@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T15:33:28.064Z",
+  "updatedAt": "2026-12-09T15:35:01.040Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -570,6 +570,11 @@
       },
       "eps": {
         "whole": 4,
+        "split": 0,
+        "ap": 0
+      },
+      "ll_sia_1796829106836": {
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
