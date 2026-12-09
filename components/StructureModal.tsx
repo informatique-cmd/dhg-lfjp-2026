@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Plus, Trash2, Check, ArrowUp, ArrowDown } from 'lucide-react';
+import { X, Plus, Trash2, Check, ArrowUp, ArrowDown, Palette } from 'lucide-react';
 import { Classe, Discipline, Matiere } from '../types';
 import {
+  DISCIPLINE_COLOR_PALETTE,
+  ensureDistinctDisciplineColors,
   getMatiereLevels,
   getUniqueLevels,
+  pickNextDistinctDisciplineColor,
   sortMatieresByDisciplines,
 } from '../utils/dhgHelpers';
 import ConfirmModal from './ConfirmModal';
@@ -36,13 +39,18 @@ const StructureModal: React.FC<StructureModalProps> = ({
   onSaveStructure,
   onNotify,
 }) => {
-  const [tab, setTab] = useState<'disciplines' | 'matieres' | 'classes'>('disciplines');
+  const [tab, setTab] = useState<'disciplines' | 'matieres' | 'dotations_bo' | 'classes'>(
+    'disciplines'
+  );
 
   const [draftDisciplines, setDraftDisciplines] = useState<Discipline[]>(disciplines);
   const [draftMatieres, setDraftMatieres] = useState<Matiere[]>(matieres);
   const [draftClasses, setDraftClasses] = useState<Classe[]>(classes);
 
   const [newDiscLabel, setNewDiscLabel] = useState('');
+  const [newDiscColor, setNewDiscColor] = useState('');
+  const [openColorPickerKey, setOpenColorPickerKey] = useState<string | null>(null);
+
   const [newMatLabel, setNewMatLabel] = useState('');
   const [newMatDisc, setNewMatDisc] = useState(disciplines[0]?.key || '');
   const [newMatLevels, setNewMatLevels] = useState<string[]>([]);
@@ -61,7 +69,10 @@ const StructureModal: React.FC<StructureModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const initialLevels = getUniqueLevels(classes);
-    setDraftDisciplines(disciplines.map((d) => ({ ...d })));
+    const coloredDisciplines = ensureDistinctDisciplineColors(
+      disciplines.map((d) => ({ ...d }))
+    );
+    setDraftDisciplines(coloredDisciplines);
     setDraftClasses(classes.map((c) => ({ ...c })));
     setDraftMatieres(
       sortMatieresByDisciplines(
@@ -73,12 +84,14 @@ const StructureModal: React.FC<StructureModalProps> = ({
             officialHours: m.officialHours ? { ...m.officialHours } : undefined,
           };
         }),
-        disciplines
+        coloredDisciplines
       )
     );
     setNewDiscLabel('');
+    setNewDiscColor(pickNextDistinctDisciplineColor(coloredDisciplines));
+    setOpenColorPickerKey(null);
     setNewMatLabel('');
-    setNewMatDisc(disciplines[0]?.key || '');
+    setNewMatDisc(coloredDisciplines[0]?.key || '');
     setNewMatLevels(getDefaultNewLevels(initialLevels));
     setNewClassLabel('');
     setNewClassLevel(initialLevels[0] || '6EME');
@@ -104,28 +117,78 @@ const StructureModal: React.FC<StructureModalProps> = ({
 
   const handleAddDisc = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDiscLabel.trim()) return;
-    const baseKey = newDiscLabel
-      .trim()
-      .toUpperCase()
+    const cleanLabel = newDiscLabel.trim().toUpperCase();
+    if (!cleanLabel) return;
+    const baseKey = cleanLabel
       .replace(/[^A-Z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '');
     let key = baseKey || `DISC_${Date.now()}`;
     if (draftDisciplines.some((d) => d.key === key)) {
       key = `${key}_${Date.now()}`;
     }
-    setDraftDisciplines((prev) => [
-      ...prev,
+
+    const chosenColor = newDiscColor || pickNextDistinctDisciplineColor(draftDisciplines);
+    const nextDisciplines: Discipline[] = [
+      ...draftDisciplines,
       {
         key,
-        label: newDiscLabel.trim().toUpperCase(),
-        color: 'bg-slate-100 border-slate-300',
+        label: cleanLabel,
+        color: chosenColor,
         apLabel: 'AP',
         apSplit: false,
       },
-    ]);
+    ];
+    setDraftDisciplines(nextDisciplines);
+
+    // Auto-create the primary associated Matiere so the new discipline appears immediately in DHG / TRMD / Répartition
+    const hasExistingMatiere = draftMatieres.some((m) => m.disciplineKey === key);
+    if (!hasExistingMatiere) {
+      const matId = `${cleanLabel
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'mat'}_${Date.now()}`;
+      setDraftMatieres((prev) =>
+        sortMatieresByDisciplines(
+          [
+            ...prev,
+            {
+              id: matId,
+              label: cleanLabel,
+              disciplineKey: key,
+              levels: getDefaultNewLevels(availableLevels),
+            },
+          ],
+          nextDisciplines
+        )
+      );
+    }
+
     setNewDiscLabel('');
-    onNotify?.('Discipline ajoutée avec succès', 'success');
+    setNewDiscColor(pickNextDistinctDisciplineColor(nextDisciplines));
+    setNewMatDisc(key);
+    onNotify?.('Discipline et matière associée ajoutées avec succès', 'success');
+  };
+
+  const handleCreateDefaultMatiereForDiscipline = (disc: Discipline) => {
+    const matId = `${disc.label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'mat'}_${Date.now()}`;
+    setDraftMatieres((prev) =>
+      sortMatieresByDisciplines(
+        [
+          ...prev,
+          {
+            id: matId,
+            label: disc.label,
+            disciplineKey: disc.key,
+            levels: getDefaultNewLevels(availableLevels),
+          },
+        ],
+        draftDisciplines
+      )
+    );
+    onNotify?.(`Matière ${disc.label} créée`, 'success');
   };
 
   const handleUpdateDisc = (key: string, updates: Partial<Discipline>) => {
@@ -261,9 +324,10 @@ const StructureModal: React.FC<StructureModalProps> = ({
   };
 
   const handleSave = () => {
-    const finalMatieres = sortMatieresByDisciplines(draftMatieres, draftDisciplines);
+    const finalDisciplines = ensureDistinctDisciplineColors(draftDisciplines);
+    const finalMatieres = sortMatieresByDisciplines(draftMatieres, finalDisciplines);
     onSaveStructure({
-      disciplines: draftDisciplines,
+      disciplines: finalDisciplines,
       matieres: finalMatieres,
       classes: draftClasses,
     });
@@ -277,7 +341,7 @@ const StructureModal: React.FC<StructureModalProps> = ({
           <div>
             <h3 className="font-bold text-slate-800">Structure de l&apos;établissement</h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Gérez les disciplines, les matières, leurs niveaux concernés, les heures B.O. et les classes.
+              Gérez les disciplines, leurs couleurs, les matières, les dotations B.O. et les classes.
             </p>
           </div>
           <button
@@ -289,22 +353,25 @@ const StructureModal: React.FC<StructureModalProps> = ({
           </button>
         </div>
 
-        <div className="px-5 pt-3 border-b border-slate-200 flex gap-2 bg-slate-50">
-          {(['disciplines', 'matieres', 'classes'] as const).map((t) => (
+        <div className="px-5 pt-3 border-b border-slate-200 flex flex-wrap gap-2 bg-slate-50">
+          {(
+            [
+              { id: 'disciplines', label: `Disciplines (${draftDisciplines.length})` },
+              { id: 'matieres', label: `Matières (${sortedDraftMatieres.length})` },
+              { id: 'dotations_bo', label: 'Dotations B.O.' },
+              { id: 'classes', label: `Classes (${draftClasses.length})` },
+            ] as const
+          ).map((t) => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
+              key={t.id}
+              onClick={() => setTab(t.id)}
               className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                tab === t
+                tab === t.id
                   ? 'border-blue-600 text-blue-600 bg-white rounded-t-lg'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
-              {t === 'disciplines'
-                ? `Disciplines (${draftDisciplines.length})`
-                : t === 'matieres'
-                ? `Matières (${sortedDraftMatieres.length})`
-                : `Classes (${draftClasses.length})`}
+              {t.label}
             </button>
           ))}
         </div>
@@ -312,90 +379,167 @@ const StructureModal: React.FC<StructureModalProps> = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {tab === 'disciplines' && (
             <>
-              <form onSubmit={handleAddDisc} className="flex gap-2">
-                <input
-                  type="text"
-                  value={newDiscLabel}
-                  onChange={(e) => setNewDiscLabel(e.target.value)}
-                  placeholder="Nouvelle discipline..."
-                  className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Ajouter</span>
-                </button>
-              </form>
-              <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
-                {draftDisciplines.map((d, idx) => (
-                  <div
-                    key={d.key}
-                    className="p-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+              <form
+                onSubmit={handleAddDisc}
+                className="p-3.5 rounded-lg border border-blue-200 bg-blue-50/40 space-y-2.5"
+              >
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    type="text"
+                    value={newDiscLabel}
+                    onChange={(e) => setNewDiscLabel(e.target.value)}
+                    placeholder="Nouvelle discipline (crée automatiquement sa matière associée)..."
+                    className="flex-1 min-w-[220px] px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium"
                   >
-                    <div className="flex items-center gap-1.5">
+                    <Plus className="w-4 h-4" />
+                    <span>Ajouter</span>
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="font-medium text-slate-600 mr-1 flex items-center gap-1">
+                    <Palette className="w-3.5 h-3.5" />
+                    Couleur :
+                  </span>
+                  {DISCIPLINE_COLOR_PALETTE.map((opt) => {
+                    const selected = newDiscColor === opt.className;
+                    return (
                       <button
+                        key={opt.id}
                         type="button"
-                        onClick={() => handleMoveDisc(idx, -1)}
-                        disabled={idx === 0}
-                        className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded"
-                        title="Monter la discipline"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleMoveDisc(idx, 1)}
-                        disabled={idx === draftDisciplines.length - 1}
-                        className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded"
-                        title="Descendre la discipline"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                      <span
-                        className={`w-4 h-4 rounded border shrink-0 ${d.color || 'bg-slate-100 border-slate-300'}`}
+                        onClick={() => setNewDiscColor(opt.className)}
+                        title={opt.label}
+                        className={`w-5 h-5 rounded-full border-2 transition-transform ${opt.swatchClass} ${
+                          selected ? 'ring-2 ring-blue-600 scale-110' : 'hover:scale-105'
+                        }`}
                       />
+                    );
+                  })}
+                </div>
+              </form>
+
+              <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
+                {draftDisciplines.map((d, idx) => {
+                  const linkedMatieresCount = sortedDraftMatieres.filter(
+                    (m) => m.disciplineKey === d.key
+                  ).length;
+                  const isColorPickerOpen = openColorPickerKey === d.key;
+
+                  return (
+                    <div key={d.key} className="p-3 space-y-2 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleMoveDisc(idx, -1)}
+                            disabled={idx === 0}
+                            className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded"
+                            title="Monter la discipline"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveDisc(idx, 1)}
+                            disabled={idx === draftDisciplines.length - 1}
+                            className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded"
+                            title="Descendre la discipline"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenColorPickerKey(isColorPickerOpen ? null : d.key)
+                            }
+                            title="Changer la couleur de cette discipline"
+                            className={`w-6 h-6 rounded-md border-2 shrink-0 flex items-center justify-center transition-transform hover:scale-105 ${
+                              d.color || 'bg-slate-100 border-slate-300'
+                            } ${isColorPickerOpen ? 'ring-2 ring-blue-500' : ''}`}
+                          />
+                        </div>
+
+                        <input
+                          type="text"
+                          value={d.label}
+                          onChange={(e) => handleUpdateDisc(d.key, { label: e.target.value })}
+                          className="px-2.5 py-1 border border-slate-300 rounded text-sm font-medium flex-1 min-w-[180px]"
+                        />
+
+                        {linkedMatieresCount === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleCreateDefaultMatiereForDiscipline(d)}
+                            className="px-2 py-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-medium"
+                            title="Créer la matière principale associée pour afficher cette discipline dans le tableau DHG"
+                          >
+                            + Créer matière
+                          </button>
+                        )}
+
+                        <label className="flex items-center gap-1.5 text-xs text-slate-600">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(d.apSplit)}
+                            onChange={(e) =>
+                              handleUpdateDisc(d.key, { apSplit: e.target.checked })
+                            }
+                          />
+                          AP dédoublé (x2)
+                        </label>
+                        <input
+                          type="text"
+                          value={d.pinCode || ''}
+                          onChange={(e) => handleUpdateDisc(d.key, { pinCode: e.target.value })}
+                          placeholder="PIN (opt.)"
+                          className="px-2 py-1 border border-slate-300 rounded text-xs w-24"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingDelete({
+                              kind: 'discipline',
+                              key: d.key,
+                              label: d.label,
+                            })
+                          }
+                          className="p-1.5 text-slate-400 hover:text-red-600 rounded"
+                          title="Supprimer cette discipline"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {isColorPickerOpen && (
+                        <div className="pl-12 pt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-slate-500 mr-1">
+                            Pastilles de couleur :
+                          </span>
+                          {DISCIPLINE_COLOR_PALETTE.map((opt) => {
+                            const active = d.color === opt.className;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                  handleUpdateDisc(d.key, { color: opt.className });
+                                  setOpenColorPickerKey(null);
+                                }}
+                                title={opt.label}
+                                className={`w-5 h-5 rounded-full border-2 transition-transform ${opt.swatchClass} ${
+                                  active ? 'ring-2 ring-blue-600 scale-110' : 'hover:scale-105'
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                    <input
-                      type="text"
-                      value={d.label}
-                      onChange={(e) => handleUpdateDisc(d.key, { label: e.target.value })}
-                      className="px-2.5 py-1 border border-slate-300 rounded text-sm font-medium flex-1 min-w-[180px]"
-                    />
-                    <label className="flex items-center gap-1.5 text-xs text-slate-600">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(d.apSplit)}
-                        onChange={(e) =>
-                          handleUpdateDisc(d.key, { apSplit: e.target.checked })
-                        }
-                      />
-                      AP dédoublé (x2)
-                    </label>
-                    <input
-                      type="text"
-                      value={d.pinCode || ''}
-                      onChange={(e) => handleUpdateDisc(d.key, { pinCode: e.target.value })}
-                      placeholder="PIN (opt.)"
-                      className="px-2 py-1 border border-slate-300 rounded text-xs w-24"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPendingDelete({
-                          kind: 'discipline',
-                          key: d.key,
-                          label: d.label,
-                        })
-                      }
-                      className="p-1.5 text-slate-400 hover:text-red-600 rounded"
-                      title="Supprimer cette discipline"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </>
           )}
@@ -598,6 +742,87 @@ const StructureModal: React.FC<StructureModalProps> = ({
                 })}
               </div>
             </>
+          )}
+
+          {tab === 'dotations_bo' && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-900">
+                Modifiez ici les heures de référence <strong>B.O.</strong> par matière et par niveau. Ces valeurs sont immédiatement utilisées lors du clic sur <strong>Pré-remplir B.O.</strong> dans le tableau principal.
+              </div>
+              <div className="border border-slate-200 rounded-lg overflow-auto max-h-[55vh]">
+                <table className="min-w-full border-collapse text-xs">
+                  <thead className="bg-slate-100 sticky top-0 z-20 border-b border-slate-200">
+                    <tr>
+                      <th className="sticky left-0 z-30 bg-slate-100 px-3 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 min-w-[200px]">
+                        Matière / Discipline
+                      </th>
+                      {availableLevels.map((lvl) => (
+                        <th
+                          key={lvl}
+                          className="px-2 py-2 text-center font-semibold text-slate-700 border-r border-slate-200 min-w-[78px]"
+                        >
+                          {lvl}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {sortedDraftMatieres.map((m) => {
+                      const parentDisc = draftDisciplines.find(
+                        (d) => d.key === m.disciplineKey
+                      );
+                      const matLevels = getMatiereLevels(m) ?? availableLevels;
+                      return (
+                        <tr key={m.id} className="hover:bg-slate-50/70">
+                          <td
+                            className={`sticky left-0 z-10 px-3 py-2 border-r border-slate-200 font-medium ${
+                              parentDisc?.color || 'bg-white'
+                            }`}
+                          >
+                            <div className="font-semibold text-slate-900">{m.label}</div>
+                            <div className="text-[10px] text-slate-600">
+                              {parentDisc?.label || m.disciplineKey}
+                            </div>
+                          </td>
+                          {availableLevels.map((lvl) => {
+                            const allowed = matLevels.includes(lvl);
+                            if (!allowed) {
+                              return (
+                                <td
+                                  key={lvl}
+                                  className="px-2 py-2 text-center border-r border-slate-200 bg-slate-100/70 text-slate-300 select-none"
+                                >
+                                  —
+                                </td>
+                              );
+                            }
+                            const boVal = m.officialHours?.[lvl];
+                            return (
+                              <td
+                                key={lvl}
+                                className="px-1.5 py-1.5 text-center border-r border-slate-200"
+                              >
+                                <input
+                                  type="number"
+                                  step="0.5"
+                                  min="0"
+                                  placeholder="—"
+                                  value={boVal === undefined ? '' : boVal}
+                                  onChange={(e) =>
+                                    handleUpdateMatOfficialHour(m.id, lvl, e.target.value)
+                                  }
+                                  className="w-14 px-1 py-1 text-center border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
 
           {tab === 'classes' && (

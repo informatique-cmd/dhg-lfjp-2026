@@ -51,6 +51,10 @@ const TeacherListPanel: React.FC<TeacherListPanelProps> = ({
       .sort((a, b) => a.lastName.localeCompare(b.lastName));
   }, [teachers, disciplineFilter, search]);
 
+  const resolvedNewDisciplineKey = disciplines.some((d) => d.key === newDisciplineKey)
+    ? newDisciplineKey
+    : disciplines[0]?.key || '';
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (isReadOnly || !newLastName.trim()) return;
@@ -60,8 +64,8 @@ const TeacherListPanel: React.FC<TeacherListPanelProps> = ({
       lastName: newLastName.trim().toUpperCase(),
       firstName: newFirstName.trim(),
       contractHours: Number(newContractHours) || 0,
-      disciplines: newDisciplineKey
-        ? [{ disciplineKey: newDisciplineKey, postHours: Number(newContractHours) || 0 }]
+      disciplines: resolvedNewDisciplineKey
+        ? [{ disciplineKey: resolvedNewDisciplineKey, postHours: Number(newContractHours) || 0 }]
         : [],
     };
     onAddTeacher(teacher);
@@ -167,7 +171,7 @@ const TeacherListPanel: React.FC<TeacherListPanelProps> = ({
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Discipline</label>
             <select
-              value={newDisciplineKey}
+              value={resolvedNewDisciplineKey}
               onChange={(e) => setNewDisciplineKey(e.target.value)}
               className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white"
             >

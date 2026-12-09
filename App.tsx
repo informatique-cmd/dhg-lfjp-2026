@@ -42,6 +42,7 @@ import {
 } from './firebase';
 import { exportVentilation, exportTrmd, exportTeachers, exportAssignments, exportTeams } from './components/exportUtils';
 import {
+  ensureDistinctDisciplineColors,
   migrateMatieresNonDestructive,
   sortMatieresByDisciplines,
 } from './utils/dhgHelpers';
@@ -132,9 +133,10 @@ const App: React.FC = () => {
   useEffect(() => {
     const unsubscribe = subscribeToData((data) => {
       if (data) {
-        const nextDisciplines: Discipline[] = Array.isArray(data.disciplines)
+        const rawDisciplines: Discipline[] = Array.isArray(data.disciplines)
           ? data.disciplines
           : INITIAL_DISCIPLINES;
+        const nextDisciplines = ensureDistinctDisciplineColors(rawDisciplines);
         const nextClasses: Classe[] = Array.isArray(data.classes) ? data.classes : INITIAL_CLASSES;
         const nextVentilation: VentilationData =
           data.ventilationData && typeof data.ventilationData === 'object' ? data.ventilationData : {};
@@ -331,9 +333,10 @@ const App: React.FC = () => {
     classes: Classe[];
   }) => {
     if (!isAdmin) return;
-    const sortedMatieres = sortMatieresByDisciplines(structure.matieres, structure.disciplines);
+    const coloredDisciplines = ensureDistinctDisciplineColors(structure.disciplines);
+    const sortedMatieres = sortMatieresByDisciplines(structure.matieres, coloredDisciplines);
 
-    const remainingDiscKeys = new Set(structure.disciplines.map((d) => d.key));
+    const remainingDiscKeys = new Set(coloredDisciplines.map((d) => d.key));
     const remainingMatIds = new Set(sortedMatieres.map((m) => m.id));
     const remainingClassIds = new Set(structure.classes.map((c) => c.id));
 
@@ -389,7 +392,7 @@ const App: React.FC = () => {
       }));
 
       saveGlobalState({
-        disciplines: structure.disciplines,
+        disciplines: coloredDisciplines,
         matieres: sortedMatieres,
         classes: structure.classes,
         ventilationData: cleanedVentilation,
@@ -399,7 +402,7 @@ const App: React.FC = () => {
       });
     } else {
       updateStructureBatch({
-        disciplines: structure.disciplines,
+        disciplines: coloredDisciplines,
         matieres: sortedMatieres,
         classes: structure.classes,
       });

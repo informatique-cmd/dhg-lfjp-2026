@@ -78,9 +78,14 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
     [matieres, disciplines]
   );
 
+  const effectiveSelectedDiscipline =
+    selectedDiscipline === 'ALL' || disciplines.some((d) => d.key === selectedDiscipline)
+      ? selectedDiscipline
+      : 'ALL';
+
   const visibleMatieres = useMemo(() => {
     return sortedMatieres.filter((m) => {
-      if (selectedDiscipline !== 'ALL' && m.disciplineKey !== selectedDiscipline) {
+      if (effectiveSelectedDiscipline !== 'ALL' && m.disciplineKey !== effectiveSelectedDiscipline) {
         return false;
       }
       if (
@@ -91,7 +96,7 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
       }
       return true;
     });
-  }, [sortedMatieres, selectedDiscipline, searchTerm]);
+  }, [sortedMatieres, effectiveSelectedDiscipline, searchTerm]);
 
   const classTotals = useMemo(() => {
     const totals: Record<string, number> = {};
@@ -227,7 +232,7 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
           </div>
 
           <select
-            value={selectedDiscipline}
+            value={effectiveSelectedDiscipline}
             onChange={(e) => setSelectedDiscipline(e.target.value)}
             className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white"
           >
@@ -447,13 +452,13 @@ const VentilationPanel: React.FC<VentilationPanelProps> = ({
                                   value: hasOfficial ? String(official) : '',
                                 })
                               }
-                              title={`Modifier l'horaire B.O. pour ${m.label} (${c.level})`}
-                              className="group inline-flex items-center gap-0.5 text-slate-400 hover:text-blue-600 transition-colors cursor-pointer"
+                              title={`Cliquer pour modifier l'horaire B.O. pour ${m.label} (${c.level})`}
+                              className="group inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 transition-colors cursor-pointer"
                             >
-                              <span className="underline decoration-dotted underline-offset-2">
+                              <span className="font-medium">
                                 {hasOfficial ? `BO: ${official}h` : '+ BO'}
                               </span>
-                              <Pencil className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                              <Pencil className="w-2.5 h-2.5 opacity-60 group-hover:opacity-100 transition-opacity" />
                             </button>
                           )}
                           <span

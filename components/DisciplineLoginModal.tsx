@@ -77,7 +77,7 @@ const DisciplineLoginModal: React.FC<DisciplineLoginModalProps> = ({
               Discipline
             </label>
             <select
-              value={selectedKey}
+              value={selectedDiscipline?.key || ''}
               onChange={(e) => {
                 setSelectedKey(e.target.value);
                 setError(null);

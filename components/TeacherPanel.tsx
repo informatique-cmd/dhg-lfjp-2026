@@ -55,7 +55,10 @@ const TeacherPanel: React.FC<TeacherPanelProps> = ({
   );
   const [quickLastName, setQuickLastName] = useState('');
 
-  const activeDiscKey = restrictedDisciplineKey || selectedDiscKey;
+  const resolvedSelectedKey = disciplines.some((d) => d.key === selectedDiscKey)
+    ? selectedDiscKey
+    : disciplines[0]?.key || '';
+  const activeDiscKey = restrictedDisciplineKey || resolvedSelectedKey;
   const activeDiscipline = disciplines.find((d) => d.key === activeDiscKey);
   const isLocked = Boolean(activeDiscipline?.isLocked);
   const effectiveReadOnly =
