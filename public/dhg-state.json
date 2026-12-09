@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T16:49:53.697Z",
+  "updatedAt": "2026-12-09T16:55:10.037Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -143,15 +143,6 @@
         "2NDE": 4,
         "1ERE": 4
       }
-    },
-    {
-      "id": "test_1796832584667",
-      "label": "TEST",
-      "disciplineKey": "LETTRES_MODERNES",
-      "levels": [
-        "6EME",
-        "5EME"
-      ]
     },
     {
       "id": "philo",
@@ -572,6 +563,21 @@
     {
       "id": "test_1796834681756",
       "label": "TEST",
+      "disciplineKey": "TEST",
+      "levels": [
+        "6EME",
+        "5EME",
+        "4EME",
+        "3EME",
+        "2NDE",
+        "1ERE",
+        "TERM",
+        "ATELIER"
+      ]
+    },
+    {
+      "id": "news_1796834982197",
+      "label": "NEWS",
       "disciplineKey": "TEST",
       "levels": [
         "6EME",
