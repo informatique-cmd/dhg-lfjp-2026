@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T15:28:42.466Z",
+  "updatedAt": "2026-12-09T15:33:28.064Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -422,6 +422,26 @@
       "id": "snt_1796829726952",
       "label": "SNT",
       "disciplineKey": "TECHNOLOGIE"
+    },
+    {
+      "id": "elce_espagnol_1796829983019",
+      "label": "ELCE ESPAGNOL",
+      "disciplineKey": "ESPAGNOL"
+    },
+    {
+      "id": "elce_anglais_1796830000044",
+      "label": "ELCE ANGLAIS",
+      "disciplineKey": "ANGLAIS"
+    },
+    {
+      "id": "sss_1796830022138",
+      "label": "SSS",
+      "disciplineKey": "EPS"
+    },
+    {
+      "id": "hg_sia_1796830162713",
+      "label": "HG SIA",
+      "disciplineKey": "HISTOIRE_GEOGRAPHIE"
     }
   ],
   "classes": [
