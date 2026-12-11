@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T17:00:16.633Z",
+  "updatedAt": "2026-12-11T08:58:58.874Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -82,7 +82,7 @@
     {
       "key": "EPS",
       "label": "EPS",
-      "color": "bg-teal-100 border-teal-300",
+      "color": "bg-slate-200 border-slate-400",
       "apLabel": "AS",
       "apSplit": false
     },
