@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T09:10:50.727Z",
+  "updatedAt": "2026-12-11T09:12:35.988Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -77,7 +77,8 @@
       "label": "ARTS PLASTIQUES",
       "color": "bg-rose-100 border-rose-300",
       "apLabel": "AP",
-      "apSplit": false
+      "apSplit": false,
+      "isLocked": true
     },
     {
       "key": "EPS",
@@ -1811,6 +1812,15 @@
       },
       "5eme1": {
         "lettres": {
+          "whole": 0,
+          "split": 0,
+          "ap": 0
+        }
+      }
+    },
+    "t_capel": {
+      "6eme1": {
+        "arts": {
           "whole": 0,
           "split": 0,
           "ap": 0
