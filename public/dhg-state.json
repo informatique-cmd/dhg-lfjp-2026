@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T17:02:52.461Z",
+  "updatedAt": "2026-12-12T17:06:12.727Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -112,6 +112,13 @@
       "key": "EMC",
       "label": "EMC",
       "color": "bg-lime-100 border-lime-300",
+      "apLabel": "AP",
+      "apSplit": false
+    },
+    {
+      "key": "EMC_1797094849880",
+      "label": "EMC",
+      "color": "bg-teal-100 border-teal-300",
       "apLabel": "AP",
       "apSplit": false
     }
@@ -540,6 +547,21 @@
         "2NDE": 1.5,
         "1ERE": 4,
         "TERM": 6
+      }
+    },
+    {
+      "id": "emc_1797094849880",
+      "label": "EMC",
+      "disciplineKey": "EMC_1797094849880",
+      "levels": [
+        "2NDE",
+        "1ERE",
+        "TERM"
+      ],
+      "officialHours": {
+        "2NDE": 0.5,
+        "1ERE": 0.5,
+        "TERM": 0.5
       }
     }
   ],
@@ -1217,6 +1239,11 @@
         "whole": 3,
         "split": 0,
         "ap": 0
+      },
+      "emc_1797094849880": {
+        "whole": 0,
+        "split": 0.5,
+        "ap": 0
       }
     },
     "2nde2": {
@@ -1268,6 +1295,11 @@
       "snt_1796829726952": {
         "whole": 1.5,
         "split": 0,
+        "ap": 0
+      },
+      "emc_1797094849880": {
+        "whole": 0,
+        "split": 0.5,
         "ap": 0
       }
     },
@@ -1341,6 +1373,11 @@
         "whole": 4,
         "split": 0,
         "ap": 0
+      },
+      "emc_1797094849880": {
+        "whole": 0,
+        "split": 0.5,
+        "ap": 0
       }
     },
     "1ere2": {
@@ -1412,6 +1449,11 @@
       "ses": {
         "whole": 4,
         "split": 0,
+        "ap": 0
+      },
+      "emc_1797094849880": {
+        "whole": 0,
+        "split": 0.5,
         "ap": 0
       }
     },
@@ -1490,6 +1532,11 @@
         "whole": 6,
         "split": 0,
         "ap": 0
+      },
+      "emc_1797094849880": {
+        "whole": 0,
+        "split": 0.5,
+        "ap": 0
       }
     },
     "term2": {
@@ -1566,6 +1613,11 @@
       "ses": {
         "whole": 6,
         "split": 0,
+        "ap": 0
+      },
+      "emc_1797094849880": {
+        "whole": 0,
+        "split": 0.5,
         "ap": 0
       }
     }
