@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T17:06:12.727Z",
+  "updatedAt": "2026-12-12T17:07:24.670Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -98,20 +98,6 @@
       "key": "DOCUMENTATION",
       "label": "DOCUMENTATION",
       "color": "bg-slate-200 border-slate-400",
-      "apLabel": "AP",
-      "apSplit": false
-    },
-    {
-      "key": "LL_SIA",
-      "label": "LL SIA",
-      "color": "bg-cyan-100 border-cyan-300",
-      "apLabel": "AP",
-      "apSplit": false
-    },
-    {
-      "key": "EMC",
-      "label": "EMC",
-      "color": "bg-lime-100 border-lime-300",
       "apLabel": "AP",
       "apSplit": false
     },
