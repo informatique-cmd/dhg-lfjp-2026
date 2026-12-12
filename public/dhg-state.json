@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T17:08:04.766Z",
+  "updatedAt": "2026-12-12T17:13:11.729Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -1341,7 +1341,7 @@
         "ap": 0
       },
       "svt": {
-        "whole": 2,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
@@ -1418,7 +1418,7 @@
         "ap": 0
       },
       "svt": {
-        "whole": 2,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
@@ -1500,7 +1500,7 @@
         "ap": 0
       },
       "svt": {
-        "whole": 2,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
@@ -1582,7 +1582,7 @@
         "ap": 0
       },
       "svt": {
-        "whole": 2,
+        "whole": 1,
         "split": 0,
         "ap": 0
       },
