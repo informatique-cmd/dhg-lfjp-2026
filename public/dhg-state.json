@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T16:31:41.887Z",
+  "updatedAt": "2026-12-12T16:39:49.248Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -1169,8 +1169,8 @@
     },
     "2nde1": {
       "lettres": {
-        "whole": 2,
-        "split": 2,
+        "whole": 3,
+        "split": 1,
         "ap": 0
       },
       "anglais": {
@@ -1221,8 +1221,8 @@
     },
     "2nde2": {
       "lettres": {
-        "whole": 2,
-        "split": 2,
+        "whole": 3,
+        "split": 1,
         "ap": 0
       },
       "anglais": {
@@ -1273,8 +1273,8 @@
     },
     "1ere1": {
       "lettres": {
-        "whole": 2,
-        "split": 2,
+        "whole": 3,
+        "split": 1,
         "ap": 0
       },
       "anglais": {
@@ -1345,8 +1345,8 @@
     },
     "1ere2": {
       "lettres": {
-        "whole": 2,
-        "split": 2,
+        "whole": 3,
+        "split": 1,
         "ap": 0
       },
       "anglais": {
