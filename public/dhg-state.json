@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T09:13:45.819Z",
+  "updatedAt": "2026-12-12T16:15:52.841Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -195,7 +195,13 @@
         "5EME",
         "4EME",
         "3EME"
-      ]
+      ],
+      "officialHours": {
+        "6EME": 4,
+        "5EME": 4,
+        "4EME": 4,
+        "3EME": 4
+      }
     },
     {
       "id": "elce_anglais_1796830000044",
@@ -656,7 +662,7 @@
         "ap": 0
       },
       "ll_sia_1796829106836": {
-        "whole": 0,
+        "whole": 4,
         "split": 0,
         "ap": 0
       }
@@ -768,6 +774,16 @@
         "whole": 3,
         "split": 0,
         "ap": 0
+      },
+      "ll_sia_1796829106836": {
+        "whole": 4,
+        "split": 0,
+        "ap": 0
+      },
+      "elce_anglais_1796830000044": {
+        "whole": 1,
+        "split": 0,
+        "ap": 0
       }
     },
     "5eme2": {
@@ -825,6 +841,11 @@
         "whole": 3,
         "split": 0,
         "ap": 0
+      },
+      "elce_anglais_1796830000044": {
+        "whole": 0,
+        "split": 0,
+        "ap": 0
       }
     },
     "4eme1": {
@@ -880,6 +901,16 @@
       },
       "eps": {
         "whole": 3,
+        "split": 0,
+        "ap": 0
+      },
+      "ll_sia_1796829106836": {
+        "whole": 4,
+        "split": 0,
+        "ap": 0
+      },
+      "elce_anglais_1796830000044": {
+        "whole": 1,
         "split": 0,
         "ap": 0
       }
@@ -994,6 +1025,16 @@
       },
       "eps": {
         "whole": 3,
+        "split": 0,
+        "ap": 0
+      },
+      "ll_sia_1796829106836": {
+        "whole": 4,
+        "split": 0,
+        "ap": 0
+      },
+      "elce_anglais_1796830000044": {
+        "whole": 1,
         "split": 0,
         "ap": 0
       }
