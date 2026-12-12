@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T16:39:49.248Z",
+  "updatedAt": "2026-12-12T16:56:39.573Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -628,8 +628,8 @@
         "ap": 0
       },
       "anglais": {
-        "whole": 2,
-        "split": 2,
+        "whole": 3,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
@@ -700,8 +700,8 @@
         "ap": 0
       },
       "anglais": {
-        "whole": 2,
-        "split": 2,
+        "whole": 3,
+        "split": 1,
         "ap": 0
       },
       "hist_geo": {
@@ -752,8 +752,8 @@
         "ap": 0
       },
       "anglais": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "espagnol": {
@@ -834,8 +834,8 @@
         "ap": 0
       },
       "anglais": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "espagnol": {
@@ -896,8 +896,8 @@
         "ap": 0
       },
       "anglais": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "espagnol": {
@@ -978,8 +978,8 @@
         "ap": 0
       },
       "anglais": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "espagnol": {
@@ -1040,8 +1040,8 @@
         "ap": 0
       },
       "anglais": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "espagnol": {
@@ -1184,8 +1184,8 @@
         "ap": 0
       },
       "hist_geo": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "maths": {
@@ -1236,8 +1236,8 @@
         "ap": 0
       },
       "hist_geo": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 2,
         "ap": 0
       },
       "maths": {
@@ -1293,13 +1293,13 @@
         "ap": 0
       },
       "hist_geo": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "hggsp": {
-        "whole": 2,
-        "split": 2,
+        "whole": 3,
+        "split": 1,
         "ap": 0
       },
       "spe_maths": {
@@ -1365,8 +1365,8 @@
         "ap": 0
       },
       "hist_geo": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "hggsp": {
@@ -1437,8 +1437,8 @@
         "ap": 0
       },
       "hist_geo": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "hggsp": {
@@ -1514,8 +1514,8 @@
         "ap": 0
       },
       "hist_geo": {
-        "whole": 1.5,
-        "split": 1.5,
+        "whole": 2,
+        "split": 1,
         "ap": 0
       },
       "hggsp": {
@@ -1579,7 +1579,7 @@
       "contractHours": 20,
       "disciplines": [
         {
-          "disciplineKey": "HISTOIRE_GEOGRAPHIE",
+          "disciplineKey": "SES",
           "postHours": 20
         }
       ]
@@ -1918,6 +1918,19 @@
       "disciplines": [
         {
           "disciplineKey": "HISTOIRE_GEOGRAPHIE",
+          "postHours": 20
+        }
+      ]
+    },
+    {
+      "id": "t_1797093804304",
+      "civility": "M.",
+      "lastName": "X SIA",
+      "firstName": "",
+      "contractHours": 20,
+      "disciplines": [
+        {
+          "disciplineKey": "ANGLAIS",
           "postHours": 20
         }
       ]
