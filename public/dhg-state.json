@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T16:15:52.841Z",
+  "updatedAt": "2026-12-12T16:31:41.887Z",
   "disciplines": [
     {
       "key": "LETTRES_MODERNES",
@@ -169,8 +169,7 @@
         "3EME",
         "2NDE",
         "1ERE",
-        "TERM",
-        "ATELIER"
+        "TERM"
       ]
     },
     {
@@ -218,6 +217,7 @@
       "label": "ESPAGNOL",
       "disciplineKey": "ESPAGNOL",
       "levels": [
+        "6EME",
         "5EME",
         "4EME",
         "3EME",
@@ -231,7 +231,8 @@
         "3EME": 2.5,
         "2NDE": 2.5,
         "1ERE": 2,
-        "TERM": 2
+        "TERM": 2,
+        "6EME": 2
       }
     },
     {
@@ -249,10 +250,10 @@
       "label": "HISTOIRE GEOGRAPHIE HORS SIA",
       "disciplineKey": "HISTOIRE_GEOGRAPHIE",
       "officialHours": {
-        "6EME": 3,
-        "5EME": 3,
-        "4EME": 3,
-        "3EME": 3.5,
+        "6EME": 1.5,
+        "5EME": 1.5,
+        "4EME": 1.5,
+        "3EME": 2,
         "2NDE": 3,
         "1ERE": 3,
         "TERM": 3
@@ -264,8 +265,7 @@
         "3EME",
         "2NDE",
         "1ERE",
-        "TERM",
-        "ATELIER"
+        "TERM"
       ]
     },
     {
@@ -290,7 +290,13 @@
         "5EME",
         "4EME",
         "3EME"
-      ]
+      ],
+      "officialHours": {
+        "6EME": 1.5,
+        "5EME": 1.5,
+        "4EME": 1.5,
+        "3EME": 1.5
+      }
     },
     {
       "id": "maths",
@@ -353,7 +359,6 @@
       "label": "TECHNOLOGIE",
       "disciplineKey": "TECHNOLOGIE",
       "levels": [
-        "6EME",
         "5EME",
         "4EME",
         "3EME"
@@ -371,7 +376,10 @@
       "disciplineKey": "TECHNOLOGIE",
       "levels": [
         "2NDE"
-      ]
+      ],
+      "officialHours": {
+        "2NDE": 1.5
+      }
     },
     {
       "id": "spc",
@@ -383,8 +391,8 @@
         "4EME": 1.5,
         "3EME": 1.5,
         "2NDE": 3,
-        "1ERE": 2,
-        "TERM": 2
+        "1ERE": 1,
+        "TERM": 1
       },
       "levels": [
         "6EME",
@@ -393,8 +401,7 @@
         "3EME",
         "2NDE",
         "1ERE",
-        "TERM",
-        "ATELIER"
+        "TERM"
       ]
     },
     {
@@ -420,8 +427,8 @@
         "4EME": 1.5,
         "3EME": 1.5,
         "2NDE": 1.5,
-        "1ERE": 2,
-        "TERM": 2
+        "1ERE": 1,
+        "TERM": 1
       },
       "levels": [
         "6EME",
@@ -430,8 +437,7 @@
         "3EME",
         "2NDE",
         "1ERE",
-        "TERM",
-        "ATELIER"
+        "TERM"
       ]
     },
     {
@@ -501,8 +507,7 @@
         "3EME",
         "2NDE",
         "1ERE",
-        "TERM",
-        "ATELIER"
+        "TERM"
       ]
     },
     {
@@ -514,7 +519,13 @@
         "5EME",
         "4EME",
         "3EME"
-      ]
+      ],
+      "officialHours": {
+        "6EME": 3,
+        "5EME": 3,
+        "4EME": 3,
+        "3EME": 3
+      }
     },
     {
       "id": "ses",
@@ -665,6 +676,21 @@
         "whole": 4,
         "split": 0,
         "ap": 0
+      },
+      "espagnol": {
+        "whole": 2,
+        "split": 0,
+        "ap": 0
+      },
+      "hg_sia_1796830162713": {
+        "whole": 1.5,
+        "split": 0,
+        "ap": 0
+      },
+      "sss_1796830022138": {
+        "whole": 2,
+        "split": 0,
+        "ap": 0
       }
     },
     "6eme2": {
@@ -782,6 +808,21 @@
       },
       "elce_anglais_1796830000044": {
         "whole": 1,
+        "split": 0,
+        "ap": 0
+      },
+      "elce_espagnol_1796829983019": {
+        "whole": 1,
+        "split": 0,
+        "ap": 0
+      },
+      "hg_sia_1796830162713": {
+        "whole": 1.5,
+        "split": 0,
+        "ap": 0
+      },
+      "sss_1796830022138": {
+        "whole": 2,
         "split": 0,
         "ap": 0
       }
@@ -913,6 +954,21 @@
         "whole": 1,
         "split": 0,
         "ap": 0
+      },
+      "elce_espagnol_1796829983019": {
+        "whole": 1,
+        "split": 0,
+        "ap": 0
+      },
+      "hg_sia_1796830162713": {
+        "whole": 1.5,
+        "split": 0,
+        "ap": 0
+      },
+      "sss_1796830022138": {
+        "whole": 2,
+        "split": 0,
+        "ap": 0
       }
     },
     "4eme2": {
@@ -968,6 +1024,11 @@
       },
       "eps": {
         "whole": 3,
+        "split": 0,
+        "ap": 0
+      },
+      "elce_espagnol_1796829983019": {
+        "whole": 0,
         "split": 0,
         "ap": 0
       }
@@ -1035,6 +1096,16 @@
       },
       "elce_anglais_1796830000044": {
         "whole": 1,
+        "split": 0,
+        "ap": 0
+      },
+      "elce_espagnol_1796829983019": {
+        "whole": 1,
+        "split": 0,
+        "ap": 0
+      },
+      "hg_sia_1796830162713": {
+        "whole": 2,
         "split": 0,
         "ap": 0
       }
@@ -1141,6 +1212,11 @@
         "whole": 3,
         "split": 0,
         "ap": 0
+      },
+      "snt_1796829726952": {
+        "whole": 3,
+        "split": 0,
+        "ap": 0
       }
     },
     "2nde2": {
@@ -1185,6 +1261,11 @@
         "ap": 0
       },
       "ses": {
+        "whole": 1.5,
+        "split": 0,
+        "ap": 0
+      },
+      "snt_1796829726952": {
         "whole": 1.5,
         "split": 0,
         "ap": 0
